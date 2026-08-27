@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glorious Purpose · End of Time</title>
+<meta name="description" content="An original real-time cinematic: a time-bureau awakens, a sacred timeline branches beyond a loom's capacity, and the timelines become a living World Tree at the end of time.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Cormorant+Garamond:wght@300;400&family=Rajdhani:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Cormorant+Garamond:wght@300;400&family=Rajdhani:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/MaskPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/LuminosityHighPassShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/OutputShader.js">
+<style>
+:root{--amber:#ffb347;--orange:#ff8a2a;--brass:#c9a061;--green:#3ae07a;--lime:#a6ff5a;--gold:#ffd36a;--red:#ff4a2a;--cream:#f4e6c6;
+ --mono:'Space Mono',ui-monospace,Consolas,monospace;--serif:'Cormorant Garamond',Georgia,serif;--sans:'Rajdhani','Segoe UI',sans-serif;
+ --ink:rgba(255,214,150,.85);--dim:rgba(255,200,130,.45);--dim2:rgba(255,200,130,.22);--line:rgba(255,190,120,.18)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#020303;overflow:hidden;color:var(--ink);font-family:var(--mono);-webkit-font-smoothing:antialiased}
+canvas#gl,canvas#fb{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+canvas#fb{display:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#grain{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:.06;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .7 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");animation:grain .4s steps(2) infinite}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 42%,rgba(0,0,0,.62) 100%)}
+/* ---------- TVA plate (top-left) ---------- */
+#plate{position:fixed;left:24px;top:22px;z-index:6;display:flex;align-items:center;gap:12px;opacity:0;transition:opacity 1.4s;pointer-events:none}
+#plate.show{opacity:1}
+#plate .emblem{width:40px;height:40px;border:2px solid var(--brass);border-radius:50%;display:grid;place-items:center;position:relative;box-shadow:0 0 14px rgba(255,179,71,.25),inset 0 0 10px rgba(255,179,71,.12)}
+#plate .emblem::before{content:'';position:absolute;inset:6px;border:1px solid rgba(201,160,97,.6);border-radius:50%}
+#plate .emblem i{width:2px;height:12px;background:var(--amber);position:absolute;top:7px;left:50%;transform-origin:bottom;animation:hand 12s linear infinite;box-shadow:0 0 6px var(--amber)}
+#plate b{font:700 13px/1 var(--mono);letter-spacing:.42em;color:var(--amber);text-shadow:0 0 10px rgba(255,179,71,.45)}
+#plate small{display:block;font:400 8.5px/1.6 var(--mono);letter-spacing:.3em;color:var(--dim);margin-top:4px;text-transform:uppercase}
+/* ---------- scene label / status ---------- */
+#scene{position:fixed;left:24px;bottom:22px;z-index:6;font-size:9.5px;letter-spacing:.4em;text-transform:uppercase;color:var(--dim);pointer-events:none;transition:opacity .8s}
+#scene b{display:block;font-weight:400;color:var(--ink);font-size:10.5px;margin-bottom:4px;letter-spacing:.46em}
+#scene i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber);margin-right:8px;vertical-align:middle;animation:blink 2.6s ease-in-out infinite}
+/* ---------- TVA OS panel (right) ---------- */
+#os{position:fixed;right:22px;top:50%;transform:translate(16px,-50%);width:236px;z-index:6;opacity:0;pointer-events:none;transition:opacity 1s,transform 1.2s cubic-bezier(.2,.8,.2,1);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+#os.show{opacity:1;transform:translate(0,-50%)}
+#os .mod{border:1px solid var(--line);border-left:2px solid rgba(255,179,71,.55);padding:8px 10px 9px;margin-bottom:8px;background:linear-gradient(180deg,rgba(40,24,8,.55),rgba(12,8,3,.6));position:relative;overflow:hidden}
+#os .mod::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,transparent 0 2px,rgba(255,179,71,.035) 2px 3px)}
+#os h4{font:700 9px/1 var(--mono);letter-spacing:.3em;color:var(--amber);margin-bottom:7px;display:flex;justify-content:space-between}
+#os h4 span{font-weight:400;color:var(--dim2)}
+#os .row{display:flex;justify-content:space-between;margin:3px 0;color:rgba(255,214,150,.8)}
+#os .row em{font-style:normal;color:var(--amber)}
+#os .meter{height:4px;background:rgba(255,179,71,.12);margin:6px 0 2px;position:relative;overflow:hidden}
+#os .meter i{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,#4fbf6a,#ffb347 60%,#ff4a2a);transition:width .8s;box-shadow:0 0 10px rgba(255,179,71,.4)}
+#os .meter.red i{background:linear-gradient(90deg,#ff8a2a,#ff4a2a)}
+#os canvas{display:block;width:100%;height:auto;image-rendering:auto}
+#os .stat{color:var(--green)} #os .stat.warn{color:var(--amber)} #os .stat.crit{color:var(--red);animation:blink .7s steps(2) infinite}
+/* ---------- alerts ticker ---------- */
+#alerts{position:fixed;left:50%;top:22px;transform:translateX(-50%);z-index:7;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+#alerts div{font:700 10px/1.3 var(--mono);letter-spacing:.5em;padding:8px 16px 8px 18px;max-width:92vw;text-align:center;color:var(--amber);border:1px solid rgba(255,179,71,.45);background:rgba(30,16,4,.7);box-shadow:0 0 18px rgba(255,138,42,.25);animation:alertIn .5s ease both;text-transform:uppercase;white-space:nowrap}
+#alerts div.crit{color:#ffd9cf;border-color:var(--red);background:rgba(60,10,4,.75);box-shadow:0 0 24px rgba(255,74,42,.45);animation:alertIn .4s ease both,flick .18s steps(2) 4}
+#alerts div.out{animation:alertOut .6s ease both}
+/* ---------- companion (original clock-faced hologram) ---------- */
+#tempus{position:fixed;left:clamp(24px,5vw,80px);bottom:clamp(90px,16vh,160px);z-index:8;width:190px;opacity:0;transform:translateY(24px) scale(.8);transition:opacity 1.2s,transform 1.2s cubic-bezier(.2,.8,.2,1);pointer-events:none;filter:drop-shadow(0 0 18px rgba(255,138,42,.45))}
+#tempus.show{opacity:1;transform:none;pointer-events:auto}
+#tempus svg{width:136px;height:170px;animation:bob 4.2s ease-in-out infinite;display:block}
+#tempus .bubble{position:absolute;left:126px;bottom:104px;width:min(300px,60vw);font:400 12px/1.5 var(--mono);color:#fff1d6;background:rgba(50,24,6,.85);border:1px solid rgba(255,179,71,.55);padding:10px 13px;letter-spacing:.04em;text-transform:none;box-shadow:0 0 22px rgba(255,138,42,.25);opacity:0;transition:opacity .5s}
+#tempus .bubble::before{content:'';position:absolute;left:-7px;bottom:14px;width:12px;height:12px;background:rgba(50,24,6,.85);border-left:1px solid rgba(255,179,71,.55);border-bottom:1px solid rgba(255,179,71,.55);transform:rotate(45deg)}
+#tempus .bubble.show{opacity:1}
+#tempus .bubble small{display:block;font-size:8.5px;letter-spacing:.34em;color:var(--amber);margin-bottom:5px;text-transform:uppercase}
+#tempus .bubble .opts{display:flex;gap:6px;margin-top:8px}
+#tempus .bubble .opts button{font:700 9px/1 var(--mono);letter-spacing:.26em;text-transform:uppercase;color:var(--amber);border:1px solid rgba(255,179,71,.5);padding:6px 9px;transition:all .25s}
+#tempus .bubble .opts button:hover{background:rgba(255,179,71,.18);color:#fff}
+#tempus .eye{transform-origin:center;animation:blinkEye 5.2s ease-in-out infinite}
+#tempus .eye.b{animation-delay:.05s}
+#tempus .mouth{transition:d .15s}
+#tempus .halo{animation:haloPulse 3s ease-in-out infinite;transform-origin:60px 72px}
+#tempus .armR{animation:wave 2.8s ease-in-out infinite;transform-origin:95px 72px}
+#tempus .body{animation:holo 1.7s steps(3) infinite}
+#tempus.talk .mouthTalk{animation:talk .32s ease-in-out infinite}
+/* ---------- quote ---------- */
+#quote{position:fixed;inset:0;z-index:20;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity 2.4s ease}
+#quote.show{opacity:1}
+#quote .q{text-align:center;font-family:var(--serif);font-weight:300;color:#f3e9cf;font-size:clamp(22px,4.2vw,58px);letter-spacing:.26em;padding-left:.26em;text-shadow:0 0 30px rgba(255,211,106,.45),0 0 80px rgba(166,255,90,.2);transform:scale(.94);transition:transform 7s ease-out,letter-spacing 7s ease-out}
+#quote.show .q{transform:scale(1);letter-spacing:.34em}
+#quote .q span{display:inline-block;opacity:0;transform:translateY(10px);transition:opacity 2.2s ease,transform 2.2s ease}
+#quote.show .q span{opacity:1;transform:none}
+#quote .rule{width:0;height:1px;margin:18px auto 0;background:linear-gradient(90deg,transparent,var(--gold),transparent);transition:width 6s ease}
+#quote.show .rule{width:min(560px,70vw)}
+#quote small{display:block;margin-top:14px;font:400 9px/1 var(--mono);letter-spacing:.6em;color:rgba(255,214,150,.5);text-transform:uppercase;opacity:0;transition:opacity 3s 3s}
+#quote.show small{opacity:1}
+/* ---------- boot ring ---------- */
+#boot{position:fixed;inset:0;z-index:40;background:#020303;display:grid;place-items:center;transition:opacity 2s ease .3s}
+#boot.gone{opacity:0;pointer-events:none}
+#boot .ring{position:relative;width:160px;height:160px}
+#boot .ring i{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(255,179,71,.35);animation:spin 6s linear infinite}
+#boot .ring i:nth-child(2){inset:16px;border-style:dashed;animation-duration:9s;animation-direction:reverse;border-color:rgba(255,138,42,.5)}
+#boot .ring i:nth-child(3){inset:36px;border-width:2px;border-color:rgba(255,179,71,.6) transparent rgba(255,179,71,.6) transparent;animation-duration:3s}
+#boot .ring i:nth-child(4){inset:60px;background:radial-gradient(circle,rgba(255,200,120,.9),rgba(255,138,42,.2) 60%,transparent 70%);border:0;animation:haloPulse 2s ease-in-out infinite}
+#boot span{position:absolute;left:50%;top:calc(50% + 104px);transform:translateX(-50%);font:400 9px/1.8 var(--mono);letter-spacing:.56em;text-transform:uppercase;color:var(--dim);white-space:nowrap;text-align:center}
+/* ---------- hints / tools / panel ---------- */
+#hint{position:fixed;right:22px;bottom:22px;z-index:6;font-size:8.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--dim2);text-align:right;line-height:1.9;pointer-events:none;transition:opacity .6s}
+#hint b{color:var(--dim);font-weight:400}
+#hint.hide{opacity:0}
+#tools{position:fixed;right:22px;top:22px;z-index:7;display:flex;gap:6px}
+#tools button{font:400 8.5px/1 var(--mono);letter-spacing:.3em;text-transform:uppercase;color:var(--dim2);border:1px solid transparent;padding:7px 9px;transition:all .3s}
+#tools button:hover,#tools button.on{color:var(--amber);border-color:var(--line)}
+#panel{position:fixed;left:24px;top:50%;transform:translate(-8px,-50%);width:min(270px,calc(100vw - 48px));z-index:9;opacity:0;pointer-events:none;transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1);font-size:10px;letter-spacing:.12em}
+#panel.show{opacity:1;pointer-events:auto;transform:translate(0,-50%)}
+#panel .tag{font-size:8.5px;letter-spacing:.46em;text-transform:uppercase;color:var(--green);margin-bottom:8px;display:flex;justify-content:space-between}
+#panel .tag button{color:var(--dim)}
+#panel h2{font-family:var(--serif);font-weight:300;font-size:24px;letter-spacing:.08em;color:#eef5e6}
+#panel dl{margin-top:10px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
+#panel dt{font-size:8px;letter-spacing:.34em;text-transform:uppercase;color:var(--dim2);padding-top:2px}#panel dd{color:rgba(225,240,220,.9)}
+#panel .bar{height:1px;margin:10px 0;background:linear-gradient(90deg,rgba(58,224,122,.6),transparent)}
+#panel .act{display:flex;gap:8px;margin-top:10px}#panel .act button{font-size:8.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--dim);border:1px solid var(--line);padding:6px 10px}
+#panel .act button:hover{color:var(--green);border-color:rgba(58,224,122,.5)}
+/* ---------- timeline scrub bar ---------- */
+#scrub{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(520px,60vw);height:14px;z-index:6;opacity:0;transition:opacity .8s;pointer-events:auto;cursor:pointer}
+#scrub.show{opacity:1}
+#scrub .track{position:absolute;left:0;right:0;top:6px;height:1px;background:var(--line)}
+#scrub .fill{position:absolute;left:0;top:6px;height:1px;background:linear-gradient(90deg,var(--green),var(--gold));box-shadow:0 0 8px rgba(255,211,106,.5)}
+#scrub .marks{position:absolute;left:0;right:0;top:3px;height:7px}
+#scrub .marks i{position:absolute;top:0;width:1px;height:7px;background:rgba(255,200,130,.35)}
+#scrub .knob{position:absolute;top:2px;width:9px;height:9px;border-radius:50%;background:var(--cream);box-shadow:0 0 10px var(--gold);transform:translateX(-50%)}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-2%,1%)}50%{transform:translate(1%,-2%)}75%{transform:translate(-1%,-1%)}100%{transform:translate(2%,2%)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes flick{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes hand{to{transform:translateX(-50%) rotate(360deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2.5deg)}}
+@keyframes blinkEye{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes talk{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+@keyframes wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-13deg)}}
+@keyframes holo{0%,100%{opacity:1}50%{opacity:.9}}
+@keyframes haloPulse{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.95;transform:scale(1.06)}}
+@keyframes alertIn{from{opacity:0;transform:translateY(-8px) scaleX(.6)}to{opacity:1;transform:none}}
+@keyframes alertOut{to{opacity:0;transform:translateY(-6px)}}
+@media (max-width:760px){#alerts{top:64px}#alerts div{font-size:8px;letter-spacing:.3em;padding:6px 10px}#os{display:none}#hint{display:none}#tempus{width:120px;left:12px;bottom:70px}#tempus svg{width:84px;height:105px}#tempus .bubble{left:84px;bottom:40px;font-size:11px}#plate{left:14px;top:14px}#scene{left:14px;bottom:14px}#panel{left:12px;top:auto;bottom:70px;transform:none}}
+@media (prefers-reduced-motion:reduce){#grain,#tempus svg,#tempus .halo,#tempus .armR,#tempus .body,#scene i{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="gl" role="img" aria-label="An original real-time cinematic: the timelines become a living World Tree at the end of time"></canvas>
+<canvas id="fb" aria-hidden="true"></canvas>
+<div id="vig"></div><div id="grain"></div>
+
+<div id="plate"><div class="emblem"><i></i></div><div><b>T·V·A</b><small>Temporal Variance Authority · observation deck</small></div></div>
+<div id="alerts" aria-live="assertive"></div>
+<div id="scene"><b id="sc-name">THE VOID</b><i></i><span id="sc-sub">before the first moment</span></div>
+
+<aside id="os" aria-label="Temporal operating system">
+  <div class="mod"><h4>Timeline monitor <span id="os-t">T+000</span></h4><canvas id="mon-tl" width="224" height="96"></canvas></div>
+  <div class="mod"><h4>Branch detector <span>live</span></h4><div class="row"><span>Branches</span><em id="os-br">1</em></div><div class="row"><span>Realities</span><em id="os-lv">0</em></div><div class="row"><span>Growth</span><em id="os-gr">0.00/s</em></div></div>
+  <div class="mod"><h4>Timeline health <span id="os-hs" class="stat">STABLE</span></h4><div class="meter" id="os-meter"><i id="os-hf" style="width:100%"></i></div><div class="row"><span>Loom load</span><em id="os-ld">0%</em></div></div>
+  <div class="mod"><h4>Variant scanner <span id="os-sc">idle</span></h4><canvas id="mon-sc" width="224" height="96"></canvas></div>
+</aside>
+
+<div id="tempus" aria-live="polite">
+  <svg viewBox="0 0 120 150" aria-hidden="true">
+    <defs><radialGradient id="gBody" cx="42%" cy="38%"><stop offset="0" stop-color="#ffb65a"/><stop offset=".72" stop-color="#f6882b"/><stop offset="1" stop-color="#d9691b"/></radialGradient>
+    <radialGradient id="gHalo"><stop offset=".45" stop-color="rgba(255,160,70,.42)"/><stop offset="1" stop-color="rgba(255,140,50,0)"/></radialGradient>
+    <pattern id="scan" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1.2" fill="rgba(80,25,0,.26)"/></pattern></defs>
+    <circle class="halo" cx="60" cy="72" r="60" fill="url(#gHalo)"/>
+    <g class="body">
+    <g stroke="#1b0d04" stroke-width="3.2" stroke-linecap="round" fill="none"><path d="M52 100 L49 126"/><path d="M68 100 L71 126"/></g>
+    <g fill="#f6882b" stroke="#1b0d04" stroke-width="2" stroke-linejoin="round"><path d="M49 126 h-9 q-6 0 -6 5 q0 4 6 4 h14 q3 0 3 -4 v-5 z"/><path d="M71 126 h9 q6 0 6 5 q0 4 -6 4 h-14 q-3 0 -3 -4 v-5 z"/></g>
+    <g fill="none" stroke="#1b0d04" stroke-width="3.2" stroke-linecap="round"><path d="M24 74 Q12 84 14 99"/></g>
+    <g fill="#fff7e8" stroke="#1b0d04" stroke-width="1.6"><ellipse cx="7" cy="103" rx="2.2" ry="4" transform="rotate(-30 7 103)"/><ellipse cx="11" cy="111" rx="2.2" ry="4" transform="rotate(-10 11 111)"/><ellipse cx="17" cy="111.5" rx="2.2" ry="4" transform="rotate(15 17 111.5)"/><ellipse cx="13" cy="105" rx="7" ry="6"/></g>
+    <g class="armR"><path d="M96 72 Q112 62 108 46" fill="none" stroke="#1b0d04" stroke-width="3.2" stroke-linecap="round"/><g fill="#fff7e8" stroke="#1b0d04" stroke-width="1.6"><rect x="105.3" y="26" width="5.2" height="16" rx="2.6"/><ellipse cx="101.5" cy="40.5" rx="2.2" ry="3.6" transform="rotate(35 101.5 40.5)"/><ellipse cx="108" cy="43" rx="6.5" ry="5.5"/></g></g>
+    <circle cx="60" cy="60" r="41" fill="url(#gBody)" stroke="#1b0d04" stroke-width="2.8"/>
+    <circle cx="60" cy="60" r="39.6" fill="url(#scan)" opacity=".85"/>
+    <g fill="#1b0d04"><rect x="58.4" y="21.4" width="3.2" height="9" rx=".7" transform="rotate(0 60 60)"/><rect x="58.9" y="22" width="2.2" height="5.6" rx=".6" transform="rotate(30 60 60)"/><rect x="58.9" y="22" width="2.2" height="5.6" rx=".6" transform="rotate(60 60 60)"/><rect x="58.4" y="21.4" width="3.2" height="9" rx=".7" transform="rotate(90 60 60)"/><rect x="58.9" y="22" width="2.2" height="5.6" rx=".6" transform="rotate(120 60 60)"/><rect x="58.9" y="22" width="2.2" height="5.6" rx=".6" transform="rotate(150 60 60)"/><rect x="58.4" y="21.4" width="3.2" height="9" rx=".7" transform="rotate(180 60 60)"/><rect x="58.9" y="22" width="2.2" height="5.6" rx=".6" transform="rotate(210 60 60)"/><rect x="58.9" y="22" width="2.2" height="5.6" rx=".6" transform="rotate(240 60 60)"/><rect x="58.4" y="21.4" width="3.2" height="9" rx=".7" transform="rotate(270 60 60)"/><rect x="58.9" y="22" width="2.2" height="5.6" rx=".6" transform="rotate(300 60 60)"/><rect x="58.9" y="22" width="2.2" height="5.6" rx=".6" transform="rotate(330 60 60)"/></g>
+    <g class="eyes">
+      <g class="eye a" style="transform-origin:48px 54px"><ellipse cx="48" cy="54" rx="7.6" ry="9.8" fill="#fff8ec" stroke="#1b0d04" stroke-width="1.9"/><ellipse cx="49.6" cy="55.5" rx="3.7" ry="5" fill="#1b0d04"/><circle cx="50.8" cy="53.6" r="1.2" fill="#fff"/></g>
+      <g class="eye b" style="transform-origin:72px 54px"><ellipse cx="72" cy="54" rx="7.6" ry="9.8" fill="#fff8ec" stroke="#1b0d04" stroke-width="1.9"/><ellipse cx="70.4" cy="55.5" rx="3.7" ry="5" fill="#1b0d04"/><circle cx="71.6" cy="53.6" r="1.2" fill="#fff"/></g>
+      <g stroke="#1b0d04" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M41.5 46.5 l-3.5 -3.2 M44.5 43.6 l-2.4 -4 M48.5 42.4 l-0.4 -4.4 M78.5 46.5 l3.5 -3.2 M75.5 43.6 l2.4 -4 M71.5 42.4 l0.4 -4.4"/></g>
+    </g>
+    <circle cx="60" cy="63" r="1.8" fill="#1b0d04"/>
+    <g class="mouthTalk" style="transform-origin:60px 71px"><path class="mouth" d="M50.5 69 Q60 80.5 69.5 69 Q60 73.5 50.5 69 Z" fill="#1b0d04"/></g>
+    </g>
+  </svg>
+  <div class="bubble" id="tp-bubble"><small id="tp-name">MISS MINUTES · T.V.A.</small><span id="tp-text"></span><div class="opts" id="tp-opts"></div></div>
+</div>
+
+<div id="quote" aria-live="polite"><div><div class="q" id="q-text"></div><div class="rule"></div><small>temporal variance authority</small></div></div>
+
+<aside id="panel"><div class="tag"><span id="p-tag">TIMELINE IDENTIFIED</span><button id="p-close" aria-label="Close">✕</button></div><h2 id="p-title">—</h2><div class="bar"></div><dl id="p-meta"></dl><div class="act"><button id="p-focus">Focus</button><button id="p-release">Release</button></div></aside>
+
+<div id="scrub" aria-label="Time scrubber"><div class="track"></div><div class="fill" id="sb-fill"></div><div class="marks" id="sb-marks"></div><div class="knob" id="sb-knob"></div></div>
+<div id="hint"><b>SCROLL</b> move through time · <b>1–9 / 0</b> scenes<br><b>DRAG</b> look · <b>CLICK</b> branch · <b>SPACE</b> pause<br><b>R</b> restart · <b>M</b> free look · <b>S</b> sound · <b>H</b> hide</div>
+<div id="tools"><button id="b-sound" aria-label="Toggle sound">Sound · off</button><button id="b-mode" class="on" aria-label="Toggle cinematic mode">Cinematic</button><button id="b-skip" aria-label="Skip to the World Tree">Skip →</button></div>
+<div id="boot"><div class="ring"><i></i><i></i><i></i><i></i><span id="boot-s">Temporal Variance Authority<br>calibrating observation deck</span></div></div>
+<script>
+/* =====================================================================
+   SHELL — config, seeded generators (timeline + world tree), scene
+   timeline/state machine, TVA OS overlay, companion, alerts, quote,
+   audio, input, 2D fallback. Engine attaches via window.GP.
+   ===================================================================== */
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const SEED = 621993;
+const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, touch = matchMedia('(pointer:coarse)').matches;
+const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+const tier = innerWidth < 760 ? 'LOW' : (touch || weak) ? 'MEDIUM' : 'HIGH';
+const QUALITY = {
+  HIGH:   { depth: 8, maxBranches: 3600, leaves: 7000, energy: 1800, dust: 2200, sparks: 600, clouds: 300, tlBranches: 900, tlDepth: 6, plumes: 260, ropes: 64, bloom: true, dpr: 1.75, radial: [12, 9, 6, 5, 4, 3, 3, 3, 3] },
+  MEDIUM: { depth: 7, maxBranches: 2200, leaves: 4000, energy: 1100, dust: 1300, sparks: 360, clouds: 200, tlBranches: 600, tlDepth: 5, plumes: 220, ropes: 48, bloom: true, dpr: 1.25, radial: [9, 7, 5, 4, 3, 3, 3, 3] },
+  LOW:    { depth: 6, maxBranches: 1100, leaves: 2000, energy: 600,  dust: 700,  sparks: 180, clouds: 100, tlBranches: 320, tlDepth: 5, plumes: 120, ropes: 32, bloom: false, dpr: 1, radial: [7, 5, 4, 3, 3, 3, 3] },
+};
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const ease = x => { x = Math.max(0, Math.min(1, x)); return 1 - Math.pow(1 - x, 2.4); };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+/* ---------- procedural branching generator (shared by timeline + tree) ---------- */
+function generate(seed, o) {
+  const R = mulberry32(seed); const rr = (a, b) => a + R() * (b - a);
+  const branches = []; let budget = o.maxBranches;
+  const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s]; const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const rot = (v, axis, ang) => { const c = Math.cos(ang), s = Math.sin(ang), k = norm(axis); const d = k[0] * v[0] + k[1] * v[1] + k[2] * v[2]; const cr = cross(k, v); return [v[0] * c + cr[0] * s + k[0] * d * (1 - c), v[1] * c + cr[1] * s + k[1] * d * (1 - c), v[2] * c + cr[2] * s + k[2] * d * (1 - c)]; };
+  const perp = d => { const a = Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0]; return norm(cross(d, a)); };
+  const queue = []; const mode = o.mode;
+  function make(sp) {
+    const { start, dir, len, thick, depth, t0, parent, attach, root } = sp;
+    const n = Math.max(4, Math.min(24, Math.round(len / 2.4) + 3)); const pts = [start]; let p = start, d = norm(dir);
+    const curl = root ? .17 : mode === 'timeline' ? (depth === 0 ? .02 : .08 + depth * .02) : depth === 0 ? .06 : depth === 1 ? .1 : .13 + depth * .02;
+    const seg = len / n, twistAxis = perp(d), twist = rr(-1, 1) * (root ? .6 : depth ? .35 : .12);
+    for (let i = 1; i <= n; i++) {
+      d = add(d, [rr(-1, 1), rr(-1, 1), rr(-1, 1)], curl);
+      if (mode === 'timeline') { if (depth === 0) d = add(d, o.axis, .5); else { d = add(d, o.axis, .12); const lat = norm([0, p[1] - start[1] + .001, p[2] - start[2] + .001]); d = add(d, lat, .06); } }
+      else if (root) { const out = norm([p[0], 0, p[2]]); d = add(d, out, .09); d = add(d, [0, p[1] > -6 ? -.07 : .01, 0], 1); }
+      else if (depth === 0) d = add(d, [0, 1, 0], .2);
+      else { const out = norm([p[0], 0, p[2]]); d = add(d, out, depth === 1 ? .07 : .04); d = add(d, [0, depth === 1 ? (i < n * .5 ? .05 : -.01) : depth < 4 ? .02 : -.03, 0], 1); }
+      d = rot(d, twistAxis, twist / n); d = norm(d); p = add(p, d, seg); pts.push(p);
+    }
+    const tangentAt = f => { const i = Math.min(n - 1, Math.floor(f * n)); return norm(add(pts[i + 1], pts[i], -1)); };
+    const dur = (root ? len * .22 : depth === 0 ? len * o.trunkRate : len * o.rate) + rr(.4, 1.6) * o.jitter;
+    const id = branches.length; const b = { id, depth, pts, thick, t0, dur, parent, attach, len, root: !!root, timelineId: (seed ^ (id * 2654435761)) >>> 0 }; branches.push(b);
+    if (root) { if (depth < 3 && len > 6) for (let k = 0; k < 2; k++) { const f = rr(.35, .95); const i = Math.min(n, Math.max(1, Math.round(f * n))); const tg = tangentAt(f); const axis = rot(perp(tg), tg, rr(0, Math.PI * 2)); queue.push({ start: pts[i], dir: rot(tg, axis, rr(.4, 1.0)), len: len * rr(.45, .7), thick: thick * .6, depth: depth + 1, t0: t0 + dur * f + rr(0, .8), parent: id, attach: f, root: true }); } return; }
+    if (depth >= o.depth) return;
+    const kids = mode === 'timeline' ? (depth === 0 ? o.trunkKids : depth === 1 ? Math.round(rr(2, 4)) : Math.round(rr(1, 3)) + (R() < .4 ? 1 : 0)) : (depth === 0 ? 8 : depth === 1 ? Math.round(rr(3, 5)) : depth === 2 ? Math.round(rr(3, 4)) : Math.round(rr(2, 3)) + (R() < .3 ? 1 : 0));
+    for (let k = 0; k < kids; k++) {
+      const f = mode === 'timeline' && depth === 0 ? rr(.12, .98) : depth === 0 ? rr(.45, 1) : rr(.3, 1); const i = Math.min(n, Math.max(1, Math.round(f * n)));
+      const tp = pts[i], tg = tangentAt(f), axis = rot(perp(tg), tg, rr(0, Math.PI * 2));
+      const ang = (k === kids - 1 && f > .9) ? rr(.12, .35) : mode === 'timeline' ? rr(.35, .9) : depth === 0 ? rr(.55, 1.1) : rr(.35, 1.0);
+      let nd = rot(tg, axis, ang); if (mode !== 'timeline' && depth === 0) nd = norm(add(norm([nd[0], 0, nd[2]]), [0, rr(.35, .9), 0]));
+      const nl = mode === 'timeline' ? (depth === 0 ? len * rr(.2, .42) : len * rr(.55, .8)) : depth === 0 ? len * rr(1.15, 1.65) : len * rr(.58, .82);
+      const hes = R() < .22 ? rr(.8, 3) : rr(0, .7);
+      queue.push({ start: tp, dir: nd, len: nl, thick: thick * rr(.55, .7), depth: depth + 1, t0: t0 + dur * f + hes * o.jitter, parent: id, attach: f });
+    }
+  }
+  queue.push({ start: o.start, dir: o.dir, len: o.len, thick: o.thick, depth: 0, t0: o.t0, parent: -1, attach: 0 });
+  if (o.roots) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + rr(-.3, .3); queue.push({ start: add(o.start, [0, .3, 0]), dir: norm([Math.cos(a), rr(-.5, -.15), Math.sin(a)]), len: rr(14, 24), thick: rr(1.3, 2.0), depth: 1, t0: o.t0 + rr(.3, 3.9), parent: 0, attach: 0, root: true }); }
+  while (queue.length && budget-- > 0) make(queue.shift());
+  const leaves = []; const maxL = o.leaves || 0; const leafDepth = Math.max(3, o.depth - 3);
+  for (const b of branches) { if (b.root || b.depth < leafDepth) continue; const per = b.depth >= o.depth - 1 ? 3 : b.depth >= o.depth - 2 ? 2 : 1; for (let k = 0; k < per && leaves.length < maxL; k++) { const f = rr(.4, 1); const i = Math.min(b.pts.length - 1, Math.floor(f * (b.pts.length - 1))); const p = b.pts[i]; leaves.push({ p: add(p, [rr(-1, 1), rr(-1, 1), rr(-1, 1)], 1.1), b: b.id, birth: b.t0 + b.dur * f + rr(.5, 2.5), seed: R(), size: rr(2.0, 4.2) * (b.depth >= o.depth - 1 ? 1 : 1.3), timelineId: (b.timelineId ^ (k + 1) * 7919) >>> 0 }); } }
+  let maxT = 0, maxR = 0, maxY = 0, minT = 1e9; for (const b of branches) { maxT = Math.max(maxT, b.t0 + b.dur); minT = Math.min(minT, b.t0); for (const p of b.pts) { maxR = Math.max(maxR, Math.hypot(p[0] - o.start[0], p[2] - o.start[2])); maxY = Math.max(maxY, p[1]); } }
+  return { seed, branches, leaves, maxT, minT, maxR, maxY, mode };
+}
+
+/* ---------- scenes (tree-time seconds) ---------- */
+const SCENES = [
+  ['VOID', 0, 'THE VOID', 'before the first moment'], ['AWAKEN', 8, 'THE AUTHORITY AWAKENS', 'observation deck · power restored'], ['BOOT', 20, 'ASSISTANT ONLINE', 'temporal assistant · boot sequence'],
+  ['SACRED', 32, 'THE SACRED TIMELINE', 'one line · breathing'], ['BRANCH', 46, 'BRANCHING EVENT', 'the first divergence'], ['LOOM', 62, 'THE TEMPORAL LOOM', 'weaving the branches into one'],
+  ['FAILURE', 80, 'TEMPORAL OVERLOAD', 'the loom cannot contain infinity'], ['QUOTE', 98, 'FOR ALL TIME', 'always'], ['WALK', 108, 'THE WALK', 'toward the centre of time'],
+  ['THRONE', 134, 'THE THRONE', 'holding the dying timelines'], ['TREE', 152, 'THE WORLD TREE', 'the timelines become the tree'], ['FINAL', 205, 'THE END OF TIME', 'only the tree lives'],
+];
+const T_END = 260;
+const sceneAt = T => { let s = SCENES[0]; for (const x of SCENES) if (T >= x[1]) s = x; return s; };
+const q = QUALITY[tier];
+const App = window.GP = {
+  seed: SEED, tier, q, reduced, touch, engine: null, attached: false, T: 0, speed: 1, paused: false, burstT: 0, cinematic: true, scene: 'VOID', selected: null, ease, ss, clamp, lerp, SCENES, T_END, sceneAt, prng: mulberry32, dpr: 1, bootMs: 0,
+  // timelines: the sacred timeline runs along +x from x=-70; its branches start at BRANCH (46); deep branches compressed into FAILURE (80-95)
+  timeline: null, tree: null,
+  generate() {
+    const tl = generate(SEED ^ 0x1234, { mode: 'timeline', start: [-70, 0, 0], dir: [1, 0, 0], axis: [1, 0, 0], len: 120, thick: 1.1, depth: q.tlDepth, maxBranches: q.tlBranches, t0: 32, trunkRate: .1, rate: .16, jitter: 1, trunkKids: 9, leaves: 0 });
+    // compress: trunk grows 32→46; depth1 within 46→64; depth>=2 mostly in 66→94 (failure acceleration)
+    const R2 = mulberry32(SEED ^ 0x5bd1); // seeded: identical timeline every load (reproducible frames, stable TL- ids)
+    for (const b of tl.branches) { if (b.depth === 0) continue; if (b.depth === 1) { b.t0 = 46 + (b.attach) * 16 + R2() * 2; b.dur = 4 + R2() * 4; } else { const d = b.depth; const base = 62 + (d - 2) * 7; b.t0 = base + R2() * 9 + (b.attach) * 3; b.dur = 2 + R2() * 3; if (d >= 3) { b.t0 = 78 + (d - 3) * 4 + R2() * 8; b.dur = 1.2 + R2() * 2; } } }
+    tl.maxT = Math.max(...tl.branches.map(b => b.t0 + b.dur)); this.timeline = tl;
+    this.tree = generate(SEED, { mode: 'tree', start: [0, 0, 0], dir: [0, 1, 0], axis: [0, 1, 0], len: 40, thick: 4.4, depth: q.depth, maxBranches: q.maxBranches, t0: 152, trunkRate: .3, rate: .2, jitter: 1, roots: true, leaves: q.leaves });
+  },
+  attach(e) { if (this.attached) return; this.attached = true; this.engine = e; this.bootMs = performance.now(); $('fb').style.display = e.kind === '2d' ? 'block' : 'none'; $('gl').style.display = e.kind === '2d' ? 'none' : 'block'; setTimeout(() => { $('boot').classList.add('gone'); $('scrub').classList.add('show'); }, 800); },
+  useFallback(why) { if (this.attached) return; console.info('[GP] 2D fallback:', why); Fallback.init(); this.attach(Fallback); },
+};
+App.generate();
+
+/* ---------- alerts / quote / scene label ---------- */
+const alertLog = []; let alertN = 0;
+function alert(text, crit, life = 3800) { const d = document.createElement('div'); d.textContent = text; if (crit) d.className = 'crit'; const host = $('alerts'); while (host.children.length >= 3) host.firstChild.remove(); host.appendChild(d); alertLog.unshift(text); if (alertLog.length > 6) alertLog.pop(); setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 600); }, life); Audio.alert(crit); }
+App.alert = alert;
+const QUOTE = 'FOR ALL TIME. ALWAYS.';
+function showQuote(on) { const qe = $('quote'); if (on && !qe.classList.contains('show')) { $('q-text').innerHTML = [...QUOTE].map((c, i) => `<span style="transition-delay:${i * 90}ms">${c === ' ' ? '&nbsp;' : c}</span>`).join(''); qe.classList.add('show'); Audio.sacred(); } else if (!on) qe.classList.remove('show'); }
+let lastScene = '';
+function setSceneLabel(s) { $('sc-name').textContent = s[2]; $('sc-sub').textContent = s[3]; }
+
+/* ---------- TVA OS overlay ---------- */
+const OS = { tl: $('mon-tl').getContext('2d', { willReadFrequently: true }), sc: $('mon-sc').getContext('2d', { willReadFrequently: true }), /* CPU-backed: the 3D monitors read these back as textures */ acc: 0, lastBr: 0, lastT: 0, dirty: true,
+  stats(T) { const B = App.timeline.branches; let br = 0; for (const b of B) if (T >= b.t0) br++; const lv = T > 152 ? App.tree.leaves.filter(l => T > l.birth).length : 0; const load = clamp((br - 1) / 160, 0, 1) * (T < 95 ? 1 : 0); const health = T < 62 ? 1 : T < 95 ? clamp(1 - (T - 62) / 33, 0, 1) : T < 152 ? 0.05 : clamp((T - 152) / 40, 0, 1); return { br, lv, load, health }; },
+  update(T, dt) { this.acc += dt; if (this.acc < .2) return; const st = this.stats(T); const gr = (st.br - this.lastBr) / Math.max(.01, T - this.lastT); this.lastBr = st.br; this.lastT = T; this.acc = 0;
+    $('os-t').textContent = 'T+' + String(Math.floor(T)).padStart(3, '0'); $('os-br').textContent = st.br; $('os-lv').textContent = st.lv; $('os-gr').textContent = (gr > 0 ? gr : 0).toFixed(2) + '/s';
+    $('os-hf').style.width = (st.health * 100).toFixed(0) + '%'; $('os-ld').textContent = (st.load * 100).toFixed(0) + '%'; const hs = $('os-hs'); hs.textContent = st.health > .66 ? 'STABLE' : st.health > .3 ? 'UNSTABLE' : T < 152 ? 'CRITICAL' : 'REBORN'; hs.className = 'stat' + (st.health > .66 ? '' : st.health > .3 ? ' warn' : ' crit'); $('os-meter').classList.toggle('red', st.health < .3 && T < 152);
+    $('os-sc').textContent = T < 20 ? 'idle' : T < 80 ? 'scanning' : T < 98 ? 'OVERLOAD' : 'archived';
+    this.drawTimeline(T, st); this.drawScanner(T, st); this.dirty = true; },
+  drawTimeline(T, st) { const c = this.tl, W = 224, H = 96; c.fillStyle = '#0b0703'; c.fillRect(0, 0, W, H); c.strokeStyle = 'rgba(255,179,71,.12)'; c.lineWidth = 1; for (let x = 0; x < W; x += 16) { c.beginPath(); c.moveTo(x + .5, 0); c.lineTo(x + .5, H); c.stroke(); } for (let y = 0; y < H; y += 16) { c.beginPath(); c.moveTo(0, y + .5); c.lineTo(W, y + .5); c.stroke(); }
+    const B = App.timeline.branches; const on = T >= 32; c.lineCap = 'round';
+    if (on) { const X = x => (x + 70) / 120 * (W - 16) + 8; const Y = (y, z) => H / 2 + (y * .6 + z * .4) * 1.9; const glow = T > 80 && T < 98 ? Math.random() < .3 : false;
+      for (const b of B) { const pr = ease((T - b.t0) / b.dur); if (pr <= 0) continue; const n = b.pts.length - 1, upto = pr * n; c.strokeStyle = T > 95 ? 'rgba(160,170,150,.35)' : b.depth === 0 ? '#ffc168' : `rgba(255,${180 - b.depth * 18},${90 - b.depth * 10},${.85 - b.depth * .1})`; c.lineWidth = b.depth === 0 ? 2.2 : Math.max(.6, 1.6 - b.depth * .3); c.beginPath(); c.moveTo(X(b.pts[0][0]), Y(b.pts[0][1], b.pts[0][2])); for (let i = 1; i <= upto; i++) c.lineTo(X(b.pts[i][0]), Y(b.pts[i][1], b.pts[i][2])); c.stroke(); }
+      if (glow) { c.fillStyle = 'rgba(255,74,42,.18)'; c.fillRect(0, 0, W, H); }
+    } else { c.strokeStyle = 'rgba(255,179,71,.5)'; c.setLineDash([3, 5]); c.beginPath(); c.moveTo(8, H / 2); c.lineTo(W - 8, H / 2); c.stroke(); c.setLineDash([]); }
+    c.fillStyle = 'rgba(255,179,71,.7)'; c.font = '8px Space Mono, monospace'; c.fillText(T < 32 ? 'AWAITING SIGNAL' : T < 46 ? 'SACRED TIMELINE · NOMINAL' : T < 80 ? 'BRANCHES ' + st.br : T < 98 ? '!! CAPACITY EXCEEDED' : T < 152 ? 'LOOM OFFLINE' : 'FREE WILL · ' + st.br + ' LINES', 6, 12);
+    // scanline sweep
+    const sy = (performance.now() / 12) % H; c.fillStyle = 'rgba(255,200,120,.08)'; c.fillRect(0, sy, W, 3); },
+  drawScanner(T, st) { const c = this.sc, W = 224, H = 96, cx = 52, cy = 48; c.fillStyle = '#0b0703'; c.fillRect(0, 0, W, H); const t = performance.now() / 1000; c.strokeStyle = 'rgba(255,179,71,.35)'; c.lineWidth = 1; [12, 24, 36, 46].forEach(r => { c.beginPath(); c.arc(cx, cy, r, 0, 6.283); c.stroke(); });
+    c.beginPath(); c.moveTo(cx - 46, cy); c.lineTo(cx + 46, cy); c.moveTo(cx, cy - 46); c.lineTo(cx, cy + 46); c.stroke();
+    const a = (t * (T > 80 && T < 98 ? 4 : 1.2)) % 6.283; const g = c.createConicGradient ? c.createConicGradient(a, cx, cy) : null; if (g) { g.addColorStop(0, 'rgba(255,179,71,.0)'); g.addColorStop(.15, 'rgba(255,179,71,.35)'); g.addColorStop(.16, 'rgba(255,179,71,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, 46, 0, 6.283); c.fill(); }
+    const blips = T < 20 ? 0 : Math.min(14, 1 + Math.floor(st.br / 12)); for (let i = 0; i < blips; i++) { const ba = i * 2.39 + Math.sin(t * .3 + i) * .2, br = 10 + (i * 37 % 34); const x = cx + Math.cos(ba) * br, y = cy + Math.sin(ba) * br; const ph = ((ba - a + 12.566) % 6.283); const al = Math.max(0, 1 - ph / 3); c.fillStyle = `rgba(${T > 80 && T < 98 ? '255,90,60' : '255,210,140'},${.25 + al * .75})`; c.beginPath(); c.arc(x, y, 2, 0, 6.283); c.fill(); }
+    c.fillStyle = 'rgba(255,179,71,.75)'; c.font = '8px Space Mono, monospace'; const lines = T < 20 ? ['NO VARIANTS', 'DECK IDLE'] : T < 46 ? ['VARIANT · 1', 'OBSERVER', 'CLEARANCE OK'] : T < 80 ? ['VARIANTS', String(st.br), 'TRACKING'] : T < 98 ? ['VARIANTS', '∞', 'UNBOUNDED'] : T < 152 ? ['SIGNAL LOST', '—', 'ARCHIVING'] : ['REALITIES', String(st.lv), 'FREE WILL']; lines.forEach((l, i) => c.fillText(l, 112, 24 + i * 16)); if (alertLog[0]) { c.fillStyle = 'rgba(255,120,80,.8)'; c.fillText(alertLog[0].slice(0, 18), 112, 84); } },
+};
+
+/* ---------- companion (Miss Minutes; object kept as `Tempus` for API stability) ---------- */
+const Tempus = { el: $('tempus'), bubble: $('tp-bubble'), txt: $('tp-text'), opts: $('tp-opts'), timer: null, typing: null, visible: false,
+  show() { if (!this.visible) { this.visible = true; this.el.classList.add('show'); Audio.chime(); } }, hide() { this.visible = false; this.el.classList.remove('show'); this.bubble.classList.remove('show'); },
+  say(text, opts, hold = 6000) { this.show(); clearTimeout(this.timer); clearInterval(this.typing); this.bubble.classList.add('show'); this.opts.innerHTML = ''; this.el.classList.add('talk'); let i = 0; this.txt.textContent = '';
+    this.typing = setInterval(() => { i += 1 + (Math.random() < .3 ? 1 : 0); this.txt.textContent = text.slice(0, i); if (i % 3 === 0) Audio.tick(); if (i >= text.length) { clearInterval(this.typing); this.el.classList.remove('talk'); if (opts) opts.forEach(([label, fn]) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { fn(); this.bubble.classList.remove('show'); }; this.opts.appendChild(b); }); } }, 28);
+    this.timer = setTimeout(() => { if (!opts) this.bubble.classList.remove('show'); }, hold + text.length * 30); },
+};
+App.tempus = Tempus; App.os = OS;
+
+/* ---------- audio (original procedural) ---------- */
+const Audio = { ctx: null, on: false, n: null,
+  toggle() { this.on = !this.on; $('b-sound').textContent = 'Sound · ' + (this.on ? 'on' : 'off'); $('b-sound').classList.toggle('on', this.on); if (this.on) this.start(); else this.stop(); },
+  start() { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; if (!this.ctx) this.ctx = new AC(); const c = this.ctx; c.resume(); const master = c.createGain(); master.gain.value = 0; master.connect(c.destination); master.gain.linearRampToValueAtTime(.55, c.currentTime + 3);
+    const mk = (f, type, g, det = 0) => { const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det; const gg = c.createGain(); gg.gain.value = g; o.connect(gg); return { o, g: gg }; };
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300; lp.connect(master);
+    const drone = [mk(55, 'sawtooth', .05), mk(55.7, 'sawtooth', .045), mk(82.4, 'sine', .07), mk(110, 'triangle', .025, 5)]; drone.forEach(d => { d.g.connect(lp); d.o.start(); });
+    const lfo = c.createOscillator(); lfo.frequency.value = .06; const lg = c.createGain(); lg.gain.value = 80; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+    // wind: filtered noise
+    const len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), data = buf.getChannelData(0); for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * .5; const noise = c.createBufferSource(); noise.buffer = buf; noise.loop = true; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = .6; const ng = c.createGain(); ng.gain.value = .0; noise.connect(bp); bp.connect(ng); ng.connect(master); noise.start();
+    const hum = mk(220, 'sine', 0); hum.g.connect(master); hum.o.start(); const loom = mk(146.8, 'sawtooth', 0); const llp = c.createBiquadFilter(); llp.type = 'lowpass'; llp.frequency.value = 600; loom.g.connect(llp); llp.connect(master); loom.o.start();
+    this.n = { master, drone, lfo, hum, lp, ng, bp, loom, llp }; },
+  stop() { if (!this.n) return; const c = this.ctx, n = this.n; n.master.gain.linearRampToValueAtTime(0, c.currentTime + 1.2); setTimeout(() => { try { n.drone.forEach(d => d.o.stop()); n.lfo.stop(); n.hum.o.stop(); n.loom.o.stop(); } catch (e) {} }, 1400); this.n = null; },
+  update(T) { if (!this.n) return; const c = this.ctx, t = c.currentTime; const sc = App.scene; const energy = T < 8 ? 0 : T < 32 ? .3 : T < 98 ? .6 : T < 152 ? .35 : .8; this.n.hum.g.gain.setTargetAtTime(.016 * energy, t, .6); this.n.lp.frequency.setTargetAtTime(220 + energy * 420 + (sc === 'FAILURE' ? 500 : 0), t, 1); this.n.ng.gain.setTargetAtTime(sc === 'WALK' || sc === 'FINAL' || sc === 'TREE' ? .08 : .02, t, 1.5); const loomAmt = sc === 'LOOM' ? .06 : sc === 'FAILURE' ? .1 : 0; this.n.loom.g.gain.setTargetAtTime(loomAmt, t, .8); this.n.loom.o.frequency.setTargetAtTime(sc === 'FAILURE' ? 146.8 + (T - 80) * 6 : 146.8, t, .5); },
+  tone(f, d, type = 'sine', v = .3, glide, delay = 0) { if (!this.n) return; const c = this.ctx, t0 = c.currentTime + delay, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); if (glide) o.frequency.exponentialRampToValueAtTime(glide, t0 + d); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(g); g.connect(this.n.master); o.start(t0); o.stop(t0 + d + .05); },
+  tick() { this.tone(1800, .03, 'square', .02); }, chime() { this.tone(880, .4, 'sine', .2, 1320); this.tone(1320, .6, 'sine', .12, 1760, .12); },
+  alert(crit) { this.tone(crit ? 110 : 220, .35, 'square', crit ? .12 : .06); if (crit) this.tone(110, .35, 'square', .1, undefined, .4); },
+  ping(p = .5) { const sc = [523.25, 587.33, 659.25, 783.99, 880, 1046.5]; this.tone(sc[Math.floor(Math.random() * 6)] / (Math.random() < .5 ? 2 : 1), 1.6, 'sine', .05 * p); }, pulse() { this.tone(48, 1.2, 'sine', .35, 30); },
+  sacred() { [261.6, 392, 523.25, 659.25].forEach((f, i) => this.tone(f, 6 - i * .5, 'sine', .07, undefined, i * .9)); },
+  mech() { this.tone(90, .08, 'square', .06, 60); this.tone(1200, .04, 'square', .02, undefined, .05); },
+};
+App.audio = Audio;
+
+/* ---------- per-frame orchestration ---------- */
+const fired = new Set(); const once = (key, T0, fn) => { if (App.T >= T0 && !fired.has(key)) { fired.add(key); fn(); } if (App.T < T0 - 1) fired.delete(key); };
+App.onFrame = function (dt) {
+  if (!this.paused) { let sp = this.speed; if (this.burstT > 0) { this.burstT -= dt; sp *= 2.6; } this.T = Math.min(T_END + 600, this.T + dt * sp); }
+  const T = this.T; const s = sceneAt(T); if (s[0] !== lastScene) { lastScene = s[0]; this.scene = s[0]; setSceneLabel(s); this.engine && this.engine.onScene && this.engine.onScene(s[0]); }
+  // UI visibility by scene
+  $('plate').classList.toggle('show', T >= 9 && T < 100); $('os').classList.toggle('show', T >= 14 && T < 100 && !this.selected);
+  if (T >= 14 && T < 100) OS.update(T, dt); else if (T >= 152) { OS.acc += dt; if (OS.acc > .5) { OS.acc = 0; } }
+  // scripted beats
+  once('boot', 21, () => { Tempus.say('Well, hi there, Variant! Welcome to the Time Variance Authority. We have been expectin\' you.', null, 5000); });
+  once('boot2', 27, () => { Tempus.say('Would you like to take a peek at the timelines?', [['Observe', () => { this.T = Math.max(this.T, 32); }], ['Later', () => {}]], 9000); });
+  once('sacred', 34, () => { Tempus.say('This is the Sacred Timeline. One line. Every moment accounted for. Isn\'t it just lovely?', null, 5000); });
+  once('branch', 47, () => { alert('BRANCH DETECTED · NEXUS EVENT'); Tempus.say('Oh my. A nexus event. That\'s… a new branch. The Loom will prune it. It always does.', null, 6000); Audio.pulse(); });
+  once('branch2', 55, () => alert('MULTIPLE BRANCHES · PRUNING QUEUE ACTIVE'));
+  once('loom', 63, () => { Tempus.say('The Temporal Loom refines raw time into a single, beautiful thread. Capacity is… finite.', null, 6000); Audio.mech(); });
+  once('fail1', 80, () => alert('TEMPORAL OVERLOAD', true, 5000)); once('fail2', 84, () => alert('INFINITE BRANCH DETECTED', true, 5000)); once('fail3', 88, () => alert('LOOM CAPACITY EXCEEDED', true, 6000));
+  once('fail4', 86, () => Tempus.say('It can\'t scale. The Loom was never meant to hold infinity — only to erase it.', null, 8000));
+  once('fail5', 92, () => alert('TEMPORAL CORE FAILURE · CONTAINMENT LOST', true, 6000));
+  once('dark', 96, () => { Tempus.hide(); });
+  once('quote', 99, () => showQuote(true)); if (T > 107 && T < 215) once('quoteoff', 107, () => showQuote(false));
+  once('walk', 112, () => {}); once('final', 226, () => showQuote(true));
+  if (T > 244 && T < 600) once('finaloff', 244, () => { showQuote(false); if (!this.selected) Tempus.say('For all time. Always. The timelines are free now — and so are you. Explore them.', null, 9000); });
+  if (T < 98) { fired.delete('quote'); } if (T < 226) fired.delete('final');
+  Audio.update(T); updateScrub(T);
+};
+/* ---------- scrub bar ---------- */
+(function buildScrub() { const m = $('sb-marks'); SCENES.forEach(s => { const i = document.createElement('i'); i.style.left = (s[1] / T_END * 100) + '%'; i.title = s[2]; m.appendChild(i); }); const sb = $('scrub'); let drag = false; const set = e => { const r = sb.getBoundingClientRect(); App.T = clamp((e.clientX - r.left) / r.width, 0, 1) * T_END; }; sb.addEventListener('pointerdown', e => { drag = true; sb.setPointerCapture(e.pointerId); set(e); }); sb.addEventListener('pointermove', e => drag && set(e)); sb.addEventListener('pointerup', () => drag = false); })();
+function updateScrub(T) { const p = clamp(T / T_END, 0, 1) * 100; $('sb-fill').style.width = p + '%'; $('sb-knob').style.left = p + '%'; }
+
+/* ---------- selection ---------- */
+App.select = function (sel) { this.selected = sel; const p = $('panel'); if (!sel) { p.classList.remove('show'); this.engine && this.engine.setSelection(null); return; }
+  const b = sel.branch; $('p-tag').textContent = sel.kind === 'leaf' ? 'TIMELINE IDENTIFIED' : 'BRANCH IDENTIFIED'; $('p-title').textContent = 'TL-' + (sel.timelineId >>> 0).toString(16).toUpperCase().padStart(8, '0');
+  $('p-meta').innerHTML = `<dt>Born</dt><dd>T+${(sel.kind === 'leaf' ? sel.birth : b.t0).toFixed(1)}s</dd><dt>Lineage</dt><dd>${lineage(b, sel.set)}</dd><dt>Divergence</dt><dd>${(b.attach * 100).toFixed(0)}% along parent</dd><dt>Span</dt><dd>${b.len.toFixed(1)} units</dd><dt>Status</dt><dd>${sel.set === 'timeline' && this.T > 95 ? 'pruned · preserved in the tree' : this.T > (sel.kind === 'leaf' ? sel.birth : b.t0 + b.dur) ? 'stable · free' : 'forming'}</dd>`;
+  p.classList.add('show'); this.engine && this.engine.setSelection(sel); Audio.ping(.7); };
+function lineage(b, set) { const B = set === 'timeline' ? App.timeline.branches : App.tree.branches; let n = 0, c = b; while (c && c.parent >= 0) { c = B[c.parent]; n++; } return n === 0 ? 'root' : `root → ${n} divergence${n > 1 ? 's' : ''}`; }
+$('p-close').onclick = () => App.select(null); $('p-release').onclick = () => App.select(null); $('p-focus').onclick = () => App.engine && App.engine.focusSelected();
+/* ---------- controls ---------- */
+App.reset = function () { this.T = 0; this.paused = false; this.burstT = 0; this.select(null); fired.clear(); showQuote(false); Tempus.hide(); $('alerts').innerHTML = ''; this.engine && this.engine.reset(); };
+App.toggleCinematic = function () { this.cinematic = !this.cinematic; $('b-mode').classList.toggle('on', this.cinematic); $('b-mode').textContent = this.cinematic ? 'Cinematic' : 'Free look'; this.engine && this.engine.setCinematic(this.cinematic); };
+App.jump = function (key) { const s = SCENES.find(x => x[0] === key); if (s) { this.T = s[1] + .05; this.select(null); } };
+$('b-sound').onclick = () => Audio.toggle(); $('b-mode').onclick = () => App.toggleCinematic(); $('b-skip').onclick = () => App.jump('TREE');
+addEventListener('keydown', e => { const k = e.key; if (k === ' ') { e.preventDefault(); App.paused = !App.paused; } else if (k === 'r' || k === 'R') App.reset(); else if (k === 'm' || k === 'M') App.toggleCinematic(); else if (k === 's' || k === 'S') Audio.toggle(); else if (k === 'h' || k === 'H') $('hint').classList.toggle('hide'); else if (k === 'Escape') App.select(null); else if (k === 'f' || k === 'F') App.engine && App.engine.focusSelected(); else if (k === 'g' || k === 'G') { App.burstT = 2.5; App.engine && App.engine.burst(); } else if (k >= '1' && k <= '9') App.jump(SCENES[+k][0]); else if (k === '0') App.jump('FINAL'); });
+App.armFallback = function (ms) { clearTimeout(this._fbTimer); this._fbTimer = setTimeout(() => { if (!this.attached) this.useFallback('timeout'); }, ms); }; App.armFallback(9000);
+
+/* ---------- 2D fallback ---------- */
+const Fallback = { kind: '2d', c: null, x: null, run: true, last: 0, zoom: 1,
+  init() { this.c = $('fb'); this.x = this.c.getContext('2d'); const rs = () => { this.c.width = innerWidth * Math.min(devicePixelRatio, 1.5); this.c.height = innerHeight * Math.min(devicePixelRatio, 1.5); }; rs(); addEventListener('resize', rs); this.last = performance.now(); const loop = now => { if (!this.run) return; requestAnimationFrame(loop); const dt = Math.min(.05, (now - this.last) / 1000); this.last = now; App.onFrame(dt); this.draw(dt); }; requestAnimationFrame(loop); this.c.addEventListener('wheel', e => { App.T = clamp(App.T + e.deltaY * .02, 0, T_END + 600); }, { passive: true }); },
+  setSelection() {}, reset() {}, setCinematic() {}, focusSelected() {}, burst() {}, onScene() {},
+  draw(dt) { const x = this.x, W = innerWidth, H = innerHeight, s = this.c.width / W, T = App.T; x.setTransform(s, 0, 0, s, 0, 0); x.fillStyle = T < 98 ? '#0c0804' : '#020806'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+    if (T < 98) { const X = px => W / 2 + px * (W / 180), Y = (py, pz) => H / 2 + (py * .7 + pz * .5) * (W / 180); for (const b of App.timeline.branches) { const pr = ease((T - b.t0) / b.dur); if (pr <= 0) continue; const n = b.pts.length - 1, upto = pr * n; x.strokeStyle = T > 95 ? 'rgba(150,160,140,.4)' : b.depth === 0 ? '#ffc168' : `rgba(255,${170 - b.depth * 15},90,${.8 - b.depth * .1})`; x.lineWidth = b.depth === 0 ? 3 : Math.max(.8, 2 - b.depth * .3); x.beginPath(); x.moveTo(X(b.pts[0][0]), Y(b.pts[0][1], b.pts[0][2])); for (let i = 1; i <= upto; i++) x.lineTo(X(b.pts[i][0]), Y(b.pts[i][1], b.pts[i][2])); x.stroke(); } }
+    else { const tz = Math.min(W, H) / (60 + Math.min(App.tree.maxY + 40, 4 + Math.max(0, T - 152) * 3)); this.zoom += (tz - this.zoom) * (1 - Math.exp(-1.2 * dt)); const P = p => [W / 2 + (p[0] + p[2] * .25) * this.zoom, H * .8 - p[1] * this.zoom]; const g = x.createRadialGradient(W / 2, H * .8, 0, W / 2, H * .8, Math.min(W, H) * .7); g.addColorStop(0, `rgba(40,110,60,${ss(108, 160, T) * .4})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      for (const b of App.tree.branches) { const pr = ease((T - b.t0) / b.dur); if (pr <= 0) continue; const n = b.pts.length - 1, upto = pr * n; x.strokeStyle = `rgba(${b.depth < 3 ? '80,140,90' : '120,200,130'},${.5 + .25 / (1 + b.depth)})`; x.lineWidth = Math.max(.6, b.thick * this.zoom * .8); x.beginPath(); const p0 = P(b.pts[0]); x.moveTo(p0[0], p0[1]); for (let i = 1; i <= upto; i++) { const p = P(b.pts[i]); x.lineTo(p[0], p[1]); } x.stroke(); }
+      for (const l of App.tree.leaves) { const a = ease((T - l.birth) / 1.2); if (a <= 0) continue; const p = P(l.p); const r = l.size * this.zoom * .3 * a; x.fillStyle = `rgba(${l.seed < .15 ? '235,140,190' : '160,230,150'},${.3 * a})`; x.beginPath(); x.ellipse(p[0], p[1], r * .45, r, l.seed * 3, 0, 6.283); x.fill(); } }
+    x.globalCompositeOperation = 'source-over'; },
+};
+})();
+</script>
+<script type="module">
+(async () => {
+  const App = window.GP; const $ = id => document.getElementById(id);
+  const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
+  if (!hasGL) return App.useFallback('WebGL unavailable');
+  let THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, ShaderPass;
+  try { [THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }, { ShaderPass }] = await Promise.all([import('three'), import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'), import('three/addons/postprocessing/UnrealBloomPass.js'), import('three/addons/postprocessing/OutputPass.js'), import('three/addons/postprocessing/ShaderPass.js')]); }
+  catch (e) { return App.useFallback('renderer library unavailable'); }
+  if (App.attached) return; App.libsMs = performance.now(); App.armFallback(30000); // libraries are in: give shader compilation room before the 2D fallback would take over
+  try {
+  const TAU = Math.PI * 2, { clamp, lerp, ss, ease } = App, damp = (c, t, r, dt) => c + (t - c) * (1 - Math.exp(-r * dt)), R = App.prng(App.seed ^ 0x3d1f), rnd = (a = 1, b) => b === undefined ? R() * a : a + R() * (b - a);
+  const Q = App.q, reduced = App.reduced, canvas = $('gl'); const TREE = App.tree, TL = App.timeline;
+  const C = (r, g, b) => new THREE.Color(r, g, b);
+  const COL = { amber: C(1, .7, .28), orange: C(1, .54, .16), brass: C(.79, .63, .38), emer: C(.23, .88, .48), lime: C(.65, 1, .35), gold: C(1, .83, .42), pale: C(.92, 1, .85), cyan: C(.3, .85, 1), blue: C(.22, .5, 1), pink: C(1, .45, .78), dark: C(.012, .035, .03), grey: C(.42, .5, .45) };
+
+  /* ---------------- GLSL ---------------- */
+  const NOISE = `float hash(vec3 p){p=fract(p*0.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+    float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+    float fbm(vec3 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p*=2.03;a*=.5;}return v;}
+    float grow(float t0,float dur,float T){float x=clamp((T-t0)/dur,0.,1.);return 1.0-pow(1.0-x,2.4);}`;
+  const BR_VS = `attribute vec3 aRad;attribute float aFrac,aT0,aDur,aId,aDepth,aSeed,aLen;uniform float uT,uThicken;varying float vFrac,vT0,vDur,vId,vDepth,vSeed,vDist,vLen;varying vec3 vN,vV,vW;
+    void main(){vFrac=aFrac;vT0=aT0;vDur=aDur;vId=aId;vDepth=aDepth;vSeed=aSeed;vLen=aLen;float birth=aT0+aDur*aFrac;float k=mix(1.0,0.1+0.9*smoothstep(0.0,16.0,uT-birth),uThicken);vec3 p=position+aRad*k;vW=p;vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(p,1.);vV=normalize(-mv.xyz);vDist=-mv.z;gl_Position=projectionMatrix*mv;}`;
+  const BR_FS = NOISE + `uniform float uT,uSel,uDim,uFog,uGrow,uDying,uFade,uHot,uHeartK,uEnergyK;uniform vec3 uA,uB,uPale,uDark,uFogC,uRim,uHeart;varying float vFrac,vT0,vDur,vId,vDepth,vSeed,vDist,vLen;varying vec3 vN,vV,vW;
+    void main(){float pr=grow(vT0,vDur,uT);if(vFrac>pr||uFade<=0.002)discard;float growing=1.0-step(0.999,pr);float tip=smoothstep(pr-2.5/vLen,pr,vFrac)*growing;float age=clamp((uT-(vT0+vDur*vFrac))/3.5,0.,1.);
+      float fres=pow(max(0.0,1.0-abs(dot(normalize(vN),normalize(vV)))),2.0);float core=1.0-fres;float flow=fbm(vec3(vFrac*9.0-uT*1.5+vSeed*12.0,vSeed*5.0,uT*0.15));flow=smoothstep(0.3,0.8,flow);float strand=noise(vec3(vFrac*38.0-uT*0.6,vN.x*2.5+vSeed*7.0,vN.z*2.5));strand=smoothstep(0.35,0.75,strand);
+      float heart=exp(-length(vW-uHeart)/14.0)*(0.2+0.45*uGrow)*uHeartK;float young=1.0-smoothstep(0.0,18.0,uT-(vT0+vDur*vFrac));vec3 body=uDark*(0.55+0.45*strand);vec3 energy=mix(uA,uB,flow)*uEnergyK;
+      vec3 col=body+uRim*fres*(0.35+0.45*flow)+energy*flow*core*(0.08+heart*1.4+young*0.15+uHot*0.9)+energy*heart*core*0.9+energy*uHot*core*0.5;col+=uPale*tip*1.4*uEnergyK+energy*(1.0-age)*0.3*core;
+      vec3 dead=vec3(0.012,0.016,0.015)*(0.35+0.4*strand)+vec3(0.03,0.045,0.04)*fres*0.4;float flick=smoothstep(0.82,0.96,noise(vec3(vId*3.1,uT*2.2,vSeed*9.0)))*uDying;col=mix(col,dead,uDying)+uA*flick*core*0.18;
+      float sel=step(abs(vId-uSel),0.5);col=mix(col*uDim,col*1.7+uPale*0.55,sel);float fog=exp(-vDist*uFog);col=mix(uFogC,col,fog)*uFade;gl_FragColor=vec4(col,1.);}`;
+  const LEAF_VS = `attribute vec3 aOffset;attribute float aBirth,aSeed,aSize,aId,aIdx;uniform float uT,uWind;varying vec2 vUv;varying float vSeed,vLife,vId,vIdx,vDist;
+    void main(){vUv=uv;vSeed=aSeed;vId=aId;vIdx=aIdx;float life=clamp((uT-aBirth)/1.6,0.,1.);vLife=life;float s=life>0.0?(1.0-exp(-6.0*life)*cos(life*8.0)):0.0;vec3 right=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);vec3 up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
+      float rot=aSeed*6.2831+sin(uT*0.55+aSeed*21.0)*0.22*uWind;vec2 p=position.xy;float cs=cos(rot),sn=sin(rot);vec2 q=vec2(p.x*cs-p.y*sn,p.x*sn+p.y*cs);vec3 sway=vec3(sin(uT*0.7+aSeed*31.0+aOffset.x*0.05),cos(uT*0.55+aSeed*17.0),sin(uT*0.65+aOffset.z*0.04))*0.45*uWind;
+      vec3 cen=aOffset+sway;vec4 mvc=viewMatrix*vec4(cen,1.);float dz=-mvc.z;if(dz<0.4||life<=0.0){vLife=0.0;gl_Position=vec4(2.,2.,2.,1.);return;}float sz=min(aSize*s,dz*0.8);vec3 wp=cen+(right*q.x+up*q.y)*sz;vec4 mv=viewMatrix*vec4(wp,1.);vDist=-mv.z;gl_Position=projectionMatrix*mv;}`;
+  const LEAF_FS = NOISE + `uniform float uT,uSel,uSelLeaf,uDim,uFog,uFade;varying vec2 vUv;varying float vSeed,vLife,vId,vIdx,vDist;
+    void main(){if(vLife<=0.0)discard;vec2 p=(vUv-0.5)*2.0;float ay=abs(p.y);float w=0.5*pow(max(0.0,1.0-ay*ay),0.55);float shape=smoothstep(1.08,0.72,abs(p.x)/max(w,0.001))*step(ay,1.0);if(shape<0.01)discard;float g=1.0-length(p*vec2(1.6,1.0));g=clamp(g,0.,1.);float vein=smoothstep(0.07,0.0,abs(p.x))*0.7+smoothstep(0.05,0.0,abs(abs(p.x)-w*0.55*(1.0-ay)))*0.25;
+      float fl=0.78+0.22*noise(vec3(vSeed*53.0,uT*1.1,vSeed*9.0));vec3 tint=vSeed<0.34?vec3(1.0,0.45,0.8):(vSeed<0.6?vec3(0.62,0.42,1.0):(vSeed<0.75?vec3(0.4,0.55,1.0):(vSeed<0.92?vec3(0.35,0.95,0.5):vec3(1.0,0.85,0.45))));vec3 col=tint*(0.5+g*0.8)+mix(tint,vec3(1.0),0.5)*vein*(0.4+g*0.6);
+      float selB=step(abs(vId-uSel),0.5);float selL=step(abs(vIdx-uSelLeaf),0.5);col=mix(col*uDim,col*1.6+vec3(0.4),max(selB,selL));float a=shape*(0.36+0.5*g)*fl*vLife*(0.9+selL)*uFade;float fog=exp(-vDist*uFog);gl_FragColor=vec4(col*a*fog,a*fog);}`;
+  const CLOUD_VS = `attribute vec3 aOffset;attribute float aBirth,aSeed,aSize,aTint;uniform float uT;varying vec2 vUv;varying float vSeed,vLife,vTint,vDist;
+    void main(){vUv=uv;vSeed=aSeed;vTint=aTint;float life=clamp((uT-aBirth)/5.0,0.,1.);vLife=life*life*(3.0-2.0*life);vec3 right=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);vec3 up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);vec3 drift=vec3(sin(uT*0.07+aSeed*20.0),cos(uT*0.05+aSeed*13.0),sin(uT*0.06+aSeed*31.0))*1.5;
+      vec3 c=aOffset+drift;vec4 mvc=viewMatrix*vec4(c,1.);float dz=-mvc.z;if(dz<1.0||vLife<=0.0){vLife=0.0;gl_Position=vec4(2.,2.,2.,1.);return;}float sz=min(aSize*(0.4+0.6*vLife),dz*0.8);vec3 wp=c+(right*position.x+up*position.y)*sz;vec4 mv=viewMatrix*vec4(wp,1.);vDist=-mv.z;gl_Position=projectionMatrix*mv;}`;
+  const CLOUD_FS = NOISE + `uniform float uT,uFog,uFade;uniform vec3 uBlue,uCyan,uPink,uGreen,uGold;varying vec2 vUv;varying float vSeed,vLife,vTint,vDist;
+    void main(){if(vLife<=0.001)discard;vec2 p=vUv-0.5;float r=length(p)*2.0;if(r>1.0)discard;float n=fbm(vec3(p*3.2+vSeed*40.0,uT*0.05+vSeed));float n2=noise(vec3(p*9.0+vSeed*11.0,uT*0.1));float soft=smoothstep(1.0,0.12,r)*(0.35+0.85*n);vec3 col=mix(uBlue,uCyan,smoothstep(0.3,0.72,n));col+=vec3(0.75,0.55,1.0)*smoothstep(0.62,0.9,n)*0.5;col=mix(col,vTint>1.5?uPink:uGreen,step(0.5,vTint)*0.7);col+=uPink*smoothstep(0.7,0.9,n2)*0.5;float a=soft*vLife*0.3*exp(-vDist*uFog*0.4)*uFade;gl_FragColor=vec4(col*a,a);}`;
+  const PT_VS = `attribute float aSize,aAlpha;varying float vA;uniform float uPR,uScale;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float z=-mv.z;vA=aAlpha*smoothstep(0.5,3.0,z);gl_PointSize=clamp(aSize*uPR*uScale*(60./z),1.0,22.*uPR);gl_Position=projectionMatrix*mv;}`;
+  const PT_FS = `uniform vec3 uColor;uniform float uFade;varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.05,d);float c=smoothstep(.18,.0,d);gl_FragColor=vec4(uColor*(1.0+c*1.2),a*vA*uFade);}`;
+  const DUST_VS = `attribute float aSize,aSeed;varying float vA;uniform float uT,uPR,uGrow,uFog;void main(){vec3 p=position+vec3(sin(uT*0.08+aSeed*40.0),cos(uT*0.06+aSeed*23.0)*0.6,sin(uT*0.07+aSeed*11.0))*4.0;vec4 mv=modelViewMatrix*vec4(p,1.);float z=-mv.z;vA=(0.07+0.25*uGrow)*(0.7+0.3*sin(uT*0.9+aSeed*60.0))*smoothstep(1.0,6.0,z)*exp(-z*uFog*0.6);gl_PointSize=clamp(aSize*uPR*(50./z),1.0,5.0*uPR);gl_Position=projectionMatrix*mv;}`;
+  const DUST_FS = `uniform vec3 uColor;varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.1,d);gl_FragColor=vec4(uColor,a*vA);}`;
+  const SKY_FS = NOISE + `uniform float uT,uGrow,uWarm,uNeb,uMist;varying vec3 vP;void main(){vec3 d=normalize(vP);float n=fbm(d*2.2+vec3(uT*0.004));float n2=fbm(d*5.0+vec3(3.0,-uT*0.006,1.0));float m=smoothstep(0.35,0.8,n)*(0.4+0.6*n2);float up=smoothstep(-0.35,0.6,d.y);vec3 cool=mix(vec3(0.006,0.03,0.03),vec3(0.03,0.16,0.14),m*up)+vec3(0.05,0.12,0.06)*smoothstep(0.5,0.85,n2)*up*0.5;vec3 warm=mix(vec3(0.03,0.015,0.005),vec3(0.16,0.08,0.02),m*up);vec3 col=mix(cool,warm,uWarm)*(0.35+0.55*uGrow);float n3=fbm(d*3.4+vec3(7.0,uT*0.003,-2.0));vec3 neb=vec3(0.03,0.012,0.05)+vec3(0.30,0.09,0.26)*smoothstep(0.42,0.85,n)*(0.3+0.7*n2)+vec3(0.02,0.16,0.18)*smoothstep(0.55,0.9,n3)+vec3(0.55,0.22,0.06)*smoothstep(0.66,0.95,n2*n3*1.6)*0.8;col=mix(col,neb,uNeb);col+=vec3(0.02,0.1,0.095)*uMist*(0.45+0.55*m)*(0.6+0.4*up);gl_FragColor=vec4(col,1.0);}`;
+  const PLUME_VS = `attribute float aFrac,aSeed;uniform float uT;varying float vF,vS;void main(){vF=aFrac;vS=aSeed;vec3 p=position+vec3(0.,sin(uT*0.9+aSeed*17.0+aFrac*5.0),cos(uT*0.7+aSeed*11.0+aFrac*4.0))*aFrac*1.4;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`;
+  const PLUME_FS = `uniform float uT,uFade,uFail,uTint;uniform vec3 uHot,uMid,uCold;varying float vF,vS;void main(){float f=clamp(vF,0.0,1.0);float flow=0.55+0.45*sin(f*14.0-uT*(2.5+uFail*4.0)+vS*40.0);float a=pow(1.0-f,1.5)*smoothstep(0.0,0.12,f)*(0.35+0.65*flow)*uFade*0.22;vec3 tint=mix(vec3(1.0),vS<0.55?vec3(1.0,0.86,0.55):(vS<0.7?vec3(0.35,0.95,0.9):(vS<0.85?vec3(1.0,0.5,0.8):vec3(0.5,1.0,0.55))),uTint);vec3 col=mix(uHot,uMid*tint,smoothstep(0.0,0.3,f));col=mix(col,uCold*tint,smoothstep(0.3,1.0,f));gl_FragColor=vec4(col*a*(1.0+uFail*0.8),a);}`;
+  const PLUMEPT_VS = `attribute float aFrac,aSeed,aSize;uniform float uT,uPR;varying float vF,vS;void main(){vF=aFrac;vS=aSeed;vec3 p=position+vec3(0.,sin(uT*0.9+aSeed*17.0+aFrac*5.0),cos(uT*0.7+aSeed*11.0+aFrac*4.0))*aFrac*1.4;vec4 mv=modelViewMatrix*vec4(p,1.);float z=max(0.5,-mv.z);gl_PointSize=clamp(aSize*uPR*(120./z),1.0,110.*uPR);gl_Position=projectionMatrix*mv;}`;
+  const PLUMEPT_FS = `uniform float uT,uFade,uFail,uTint;uniform vec3 uHot,uMid,uCold;varying float vF,vS;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;float f=clamp(vF,0.0,1.0);float soft=smoothstep(.5,.05,d);float flow=0.6+0.4*sin(f*14.0-uT*(2.5+uFail*4.0)+vS*40.0);vec3 tint=mix(vec3(1.0),vS<0.55?vec3(1.0,0.86,0.55):(vS<0.7?vec3(0.35,0.95,0.9):(vS<0.85?vec3(1.0,0.5,0.8):vec3(0.5,1.0,0.55))),uTint);vec3 col=mix(uHot,uMid*tint,smoothstep(0.0,0.3,f));col=mix(col,uCold*tint,smoothstep(0.3,1.0,f));float a=soft*pow(1.0-f,1.2)*smoothstep(0.0,0.08,f)*flow*uFade*0.26;gl_FragColor=vec4(col*a*(1.0+uFail),a);}`;
+  const BRIDGE_FS = NOISE + `uniform float uT,uFade;varying vec2 vUv;void main(){float e=smoothstep(0.0,0.08,vUv.x)*smoothstep(1.0,0.92,vUv.x);float edge=pow(max(0.0,1.0-abs(vUv.x-0.5)*2.0),0.3);float n=fbm(vec3(vUv.x*6.0,vUv.y*40.0-uT*0.8,uT*0.1));float flow=smoothstep(0.4,0.9,n);vec3 col=vec3(0.15,0.8,0.45)*(0.12+0.35*flow)+vec3(0.8,1.0,0.85)*(1.0-edge)*0.5;float a=(0.25+0.6*(1.0-edge))*e*uFade;gl_FragColor=vec4(col*a,a);}`;
+  const FINAL_FS = `uniform sampler2D tDiffuse;uniform float uT,uAb,uVig;varying vec2 vUv;void main(){vec2 uv=vUv;vec2 d=uv-0.5;float r2=dot(d,d);vec2 uvd=uv+d*r2*0.06;float ab=uAb*(0.002+r2*0.01);vec3 c;c.r=texture2D(tDiffuse,uvd+d*ab).r;c.g=texture2D(tDiffuse,uvd).g;c.b=texture2D(tDiffuse,uvd-d*ab).b;float v=1.0-smoothstep(0.35,1.2,length(d)*1.45)*uVig;gl_FragColor=vec4(c*v,1.0);}`;
+
+  /* ---------------- renderer / scene / post ---------------- */
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.setClearColor(0x020303, 1); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(46, 1, .05, 3000); const clock = new THREE.Clock();
+  const U = { uT: { value: 0 }, uSel: { value: -1 }, uSelLeaf: { value: -1 }, uDim: { value: 1 }, uFog: { value: .004 }, uGrow: { value: 0 }, uWind: { value: reduced ? .3 : 1 }, uPR: { value: 1 }, uWarm: { value: 0 }, uNeb: { value: 0 }, uMist: { value: 0 } };
+  const fades = { hall: { value: 0 }, loom: { value: 0 }, tl: { value: 0 }, eot: { value: 0 }, tree: { value: 0 } }; const dying = { value: 0 }, hot = { value: 0 };
+  const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.18, 'rgba(255,255,255,.6)'); gr.addColorStop(.5, 'rgba(255,255,255,.14)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+  const sprite = (color, scale, opacity, parent = scene) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(scale); parent.add(s); return s; };
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1600, 48, 32), new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: SKY_FS, uniforms: { uT: U.uT, uGrow: U.uGrow, uWarm: U.uWarm, uNeb: U.uNeb, uMist: U.uMist }, side: THREE.BackSide, depthWrite: false })); sky.frustumCulled = false; sky.renderOrder = 1; scene.add(sky);
+  scene.add(new THREE.AmbientLight(0x2a2418, .35)); const keyL = new THREE.PointLight(0xffb347, 0, 220, 2); keyL.position.set(0, 26, 0); scene.add(keyL); const rimL = new THREE.PointLight(0x3ae07a, 0, 120, 2); rimL.position.set(0, 8, -14); scene.add(rimL); const faceL = new THREE.PointLight(0x9fffc0, 0, 70, 2); faceL.position.set(3, 9, 9); scene.add(faceL);
+
+  /* ---------------- growth tube builder (shared) ---------------- */
+  function buildTubes(B, radial, mat, opts = {}) {
+    let vCount = 0, iCount = 0; const segs = []; for (const b of B) { const rs = radial[Math.min(b.depth, radial.length - 1)]; segs.push(rs); vCount += b.pts.length * (rs + 1); iCount += (b.pts.length - 1) * rs * 6; }
+    const pos = new Float32Array(vCount * 3), rad = new Float32Array(vCount * 3), lenA = new Float32Array(vCount), nrm = new Float32Array(vCount * 3), frac = new Float32Array(vCount), t0 = new Float32Array(vCount), dur = new Float32Array(vCount), id = new Float32Array(vCount), dep = new Float32Array(vCount), seed = new Float32Array(vCount), idx = new Uint32Array(iCount);
+    let v = 0, ii = 0; const tA = new THREE.Vector3(), nA = new THREE.Vector3(), bA = new THREE.Vector3(), pA = new THREE.Vector3(), qA = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0); const mids = new Float32Array(B.length * 3);
+    B.forEach((b, bi) => { const rs = segs[bi], n = b.pts.length, base = v, sd = ((b.id * 7919) % 1000) / 1000; const m = b.pts[Math.floor(n / 2)]; mids.set(m, bi * 3); let prevN = null;
+      for (let i = 0; i < n; i++) { const p = b.pts[i], f = i / (n - 1); if (i < n - 1) tA.fromArray(b.pts[i + 1]).sub(pA.fromArray(p)).normalize(); else tA.fromArray(p).sub(pA.fromArray(b.pts[i - 1])).normalize();
+        if (!prevN) nA.copy(Math.abs(tA.y) < .95 ? up : new THREE.Vector3(1, 0, 0)).cross(tA).normalize(); else { nA.copy(prevN).sub(tA.clone().multiplyScalar(prevN.dot(tA))).normalize(); if (!isFinite(nA.x) || nA.lengthSq() < .5) nA.copy(up).cross(tA).normalize(); } prevN = nA.clone(); bA.crossVectors(tA, nA).normalize();
+        const r = Math.max(.05, b.thick * (1 - f * (opts.taper ?? .62)) * (.88 + .12 * Math.sin(f * 21 + b.id)));
+        for (let k = 0; k <= rs; k++) { const a = k / rs * TAU, ca = Math.cos(a), sa = Math.sin(a); qA.set(nA.x * ca + bA.x * sa, nA.y * ca + bA.y * sa, nA.z * ca + bA.z * sa); pos[v * 3] = p[0]; pos[v * 3 + 1] = p[1]; pos[v * 3 + 2] = p[2]; rad[v * 3] = qA.x * r; rad[v * 3 + 1] = qA.y * r; rad[v * 3 + 2] = qA.z * r; lenA[v] = b.len; nrm[v * 3] = qA.x; nrm[v * 3 + 1] = qA.y; nrm[v * 3 + 2] = qA.z; frac[v] = f; t0[v] = b.t0; dur[v] = b.dur; id[v] = b.id; dep[v] = b.depth; seed[v] = sd; v++; } }
+      for (let i = 0; i < n - 1; i++) for (let k = 0; k < rs; k++) { const a = base + i * (rs + 1) + k, bb = a + rs + 1; idx[ii++] = a; idx[ii++] = bb; idx[ii++] = a + 1; idx[ii++] = a + 1; idx[ii++] = bb; idx[ii++] = bb + 1; } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); g.setAttribute('aRad', new THREE.BufferAttribute(rad, 3)); g.setAttribute('aLen', new THREE.BufferAttribute(lenA, 1)); g.setAttribute('aFrac', new THREE.BufferAttribute(frac, 1)); g.setAttribute('aT0', new THREE.BufferAttribute(t0, 1)); g.setAttribute('aDur', new THREE.BufferAttribute(dur, 1)); g.setAttribute('aId', new THREE.BufferAttribute(id, 1)); g.setAttribute('aDepth', new THREE.BufferAttribute(dep, 1)); g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.userData.mids = mids; return mesh;
+  }
+  const brMat = (fade, A, B, dark, rim, heart, thicken, heartK = 1, energyK = 1) => new THREE.ShaderMaterial({ vertexShader: BR_VS, fragmentShader: BR_FS, uniforms: { uHeartK: { value: heartK }, uEnergyK: { value: energyK }, uT: U.uT, uSel: U.uSel, uDim: U.uDim, uFog: U.uFog, uGrow: U.uGrow, uDying: dying, uFade: fade, uHot: hot, uThicken: { value: thicken }, uA: { value: A }, uB: { value: B }, uPale: { value: COL.pale }, uDark: { value: dark }, uFogC: { value: C(.004, .012, .012) }, uRim: { value: rim }, uHeart: { value: heart } } });
+  const mkPoints = (posArr, szArr, alArr, color, scale, fade) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(posArr, 3)); g.setAttribute('aSize', new THREE.BufferAttribute(szArr, 1)); g.setAttribute('aAlpha', new THREE.BufferAttribute(alArr, 1)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ vertexShader: PT_VS, fragmentShader: PT_FS, uniforms: { uColor: { value: color }, uPR: U.uPR, uScale: { value: scale }, uFade: fade || { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.frustumCulled = false; scene.add(m); return m; };
+  const sampleBranch = (b, t, out) => { const n = b.pts.length - 1, x = clamp(t, 0, 1) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i, a = b.pts[i], c = b.pts[i + 1]; out[0] = a[0] + (c[0] - a[0]) * f; out[1] = a[1] + (c[1] - a[1]) * f; out[2] = a[2] + (c[2] - a[2]) * f; return out; };
+
+  /* ---------------- figure builder: horned, cloaked walker (one instance on the gangway, one at the end of time) ---------------- */
+  const v3add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], v3norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, v3cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  function buildFigure(opts) { // opts.tva → TVA uniform (brown jacket, white shirt, trousers, no horns/cape); default → green god-of-stories costume
+    const tva = !!(opts && opts.tva); const F = { g: new THREE.Group(), mats: [], tva }; const M = o => { const m = new THREE.MeshStandardMaterial(Object.assign({ transparent: true }, o)); F.mats.push(m); return m; };
+    const cloth = tva ? M({ color: 0x5a3a1c, roughness: .82, metalness: .02, emissive: 0x3a2210, emissiveIntensity: 0 }) : M({ color: 0x0b2d19, roughness: .88, metalness: .05, emissive: 0x0e6a30, emissiveIntensity: 0 }), trousers = tva ? M({ color: 0x4a3419, roughness: .85, metalness: .02 }) : cloth, shirt = M({ color: 0xe6d9c0, roughness: .8, metalness: 0 }), dark = M({ color: 0x07100b, roughness: .9, metalness: .15 }), gold = M({ color: 0x9a7524, roughness: .32, metalness: .9, emissive: 0xffc24a, emissiveIntensity: .18 }), skin = M({ color: 0xdcc6aa, roughness: .75, metalness: 0 }), capeM = M({ color: 0x03140a, roughness: .95, side: THREE.DoubleSide, emissive: 0x1aff66, emissiveIntensity: 0 });
+    F.cloth = cloth; F.gold = gold; F.capeM = capeM; const g = F.g; const mesh = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
+    // legs pivot at the hips; boots
+    F.legs = [-1, 1].map(s => { const hip = new THREE.Group(); hip.position.set(s * .27, 3.2, 0); g.add(hip); mesh(new THREE.CapsuleGeometry(.2, 1.05, 4, 10), trousers, 0, -.72, 0, hip); const knee = new THREE.Group(); knee.position.y = -1.35; hip.add(knee); mesh(new THREE.CapsuleGeometry(.16, .95, 4, 10), tva ? trousers : dark, 0, -.62, 0, knee); mesh(new THREE.BoxGeometry(.36, .3, .74), dark, 0, -1.7, .14, knee); return { hip, knee }; });
+    // coat skirt (long robe / short jacket hem), torso, belt, chest detail, mantle
+    F.hips = new THREE.Group(); F.hips.position.y = 3.2; g.add(F.hips); F.robe = tva ? mesh(new THREE.CylinderGeometry(.74, .92, 1.3, 24, 1, true), cloth, 0, -.55, 0, F.hips) : mesh(new THREE.CylinderGeometry(.72, 1.08, 3.0, 24, 1, true), cloth, 0, -1.35, 0, F.hips); F.robeY = F.robe.position.y;
+    F.torso = new THREE.Group(); F.hips.add(F.torso); mesh(new THREE.CapsuleGeometry(.55, 1.5, 6, 16), cloth, 0, 1.25, 0, F.torso).scale.set(1.18, 1, .82);
+    if (tva) { mesh(new THREE.BoxGeometry(.46, 1.55, .12), shirt, 0, 1.35, .56, F.torso); mesh(new THREE.TorusGeometry(.66, .07, 8, 32), dark, 0, .45, 0, F.torso).rotation.x = Math.PI / 2; mesh(new THREE.BoxGeometry(.1, 1.2, .05), dark, 0, 1.3, .63, F.torso); /* tie */ }
+    else { mesh(new THREE.TorusGeometry(.66, .07, 8, 32), gold, 0, .45, 0, F.torso).rotation.x = Math.PI / 2; mesh(new THREE.BoxGeometry(.1, 1.7, .06), gold, 0, 1.3, .6, F.torso); mesh(new THREE.ConeGeometry(1.05, .85, 24, 1, true), cloth, 0, 2.35, 0, F.torso); }
+    // arms pivot at the shoulders; forearms; hands (+ green hand glows used when he gathers the timelines)
+    F.arms = [-1, 1].map(s => { const sh = new THREE.Group(); sh.position.set(s * .78, 2.3, 0); F.torso.add(sh); mesh(new THREE.CapsuleGeometry(.16, .9, 4, 10), cloth, 0, -.6, 0, sh); const el = new THREE.Group(); el.position.y = -1.15; sh.add(el); mesh(new THREE.CapsuleGeometry(.14, .85, 4, 10), cloth, 0, -.55, 0, el); mesh(new THREE.SphereGeometry(.17, 12, 10), skin, 0, -1.1, 0, el).scale.set(.8, 1.1, .6); const hg = sprite(COL.emer, 1, 0, el); hg.position.y = -1.1; return { sh, el, hg }; });
+    // head: neck, hair cap, face patch (front), mane; circlet + horns only for the god of stories
+    F.head = new THREE.Group(); F.head.position.y = 2.75; F.torso.add(F.head); mesh(new THREE.CylinderGeometry(.14, .17, .35, 10), skin, 0, .12, 0, F.head); mesh(new THREE.SphereGeometry(.45, 22, 16), dark, 0, .62, -.03, F.head).scale.set(1, 1.08, 1.02); mesh(new THREE.SphereGeometry(.47, 22, 16, Math.PI / 2 - 1.05, 2.1, .62, 1.3), skin, 0, .6, 0, F.head); mesh(new THREE.CapsuleGeometry(.28, .55, 4, 12), dark, 0, .2, -.3, F.head).scale.set(1.35, 1, .8);
+    F.horns = new THREE.Group(); F.head.add(F.horns); if (!tva) { mesh(new THREE.TorusGeometry(.44, .045, 8, 36), gold, 0, .82, 0, F.head).rotation.x = Math.PI / 2 + .12; [-1, 1].forEach(s => { const cur = new THREE.CatmullRomCurve3([new THREE.Vector3(s * .3, .75, .05), new THREE.Vector3(s * .56, 1.45, -.02), new THREE.Vector3(s * .62, 2.25, -.12), new THREE.Vector3(s * .38, 2.95, -.22), new THREE.Vector3(s * .06, 3.35, -.28)]); F.horns.add(new THREE.Mesh(new THREE.TubeGeometry(cur, 28, .065, 8, false), gold)); }); }
+    // cape hangs from the shoulders behind (-z); deformed per frame by capeWave()
+    F.cape = tva ? null : mesh(new THREE.PlaneGeometry(2.5, 4.7, 8, 14), capeM, 0, -.05, -.72, F.torso); if (F.cape) { F.cape.rotation.y = Math.PI; F.cape.material.side = THREE.FrontSide; const cp = F.cape.geometry.attributes.position; for (let i = 0; i < cp.count; i++) { const k = (2.35 - cp.getY(i)) / 4.7; cp.setX(i, cp.getX(i) * lerp(.62, 1.05, Math.min(1, k * 1.6))); } }
+    F.glow = sprite(COL.emer, 1, 0, F.torso); F.glow.position.y = 1.3; return F;
+  }
+  function handGlow(F, k, fade) { F.arms.forEach(a => { a.hg.material.opacity = k * .85 * fade; a.hg.scale.setScalar(1.2 + k * 3.2); }); }
+  function poseFig(F, o) { // o = { walk 0..1, ph, sit 0..1, hold 0..1 (arms forward), raise 0..1 (arms up, head up) }
+    const sw = Math.sin(o.ph) * .6 * o.walk, sw2 = Math.cos(o.ph) * .5 * o.walk, hold = Math.max(o.hold, o.raise);
+    F.legs[0].hip.rotation.x = lerp(sw, -1.5, o.sit); F.legs[1].hip.rotation.x = lerp(-sw, -1.5, o.sit); F.legs[0].knee.rotation.x = lerp(Math.max(0, -sw2) * 1.1, 1.45, o.sit); F.legs[1].knee.rotation.x = lerp(Math.max(0, sw2) * 1.1, 1.45, o.sit);
+    F.arms.forEach((a, i) => { const s = i ? 1 : -1; a.sh.rotation.x = lerp(-sw * .5 * (i ? -1 : 1), -1.2 - o.raise * .5, hold); a.sh.rotation.z = lerp(s * .1, s * (.55 + o.raise * .3), hold); a.el.rotation.x = lerp(-.25 * o.walk, -.6 + o.raise * .3, hold); a.el.rotation.z = lerp(0, s * .2, hold); });
+    F.hips.rotation.x = lerp(0, .06, o.sit); F.hips.position.y = 3.2 + Math.abs(Math.sin(o.ph)) * .06 * o.walk; F.torso.rotation.x = lerp(0, -.08, o.sit) - o.raise * .08; F.head.rotation.x = -o.raise * .25;
+    F.robe.scale.set(1, 1 - o.sit * .4, 1); F.robe.position.y = F.robeY + o.sit * .6;
+  }
+  function capeWave(F, T, amp) { if (!F.cape) return; const cp = F.cape.geometry.attributes.position; for (let i = 0; i < cp.count; i++) { const k = (2.35 - cp.getY(i)) / 4.7; cp.setZ(i, -(Math.sin(T * 3.5 + k * 6) * .2 * k * amp + k * k * .45 * (.4 + .6 * amp))); } cp.needsUpdate = true; }
+
+  /* ---------------- SET 1: TVA hall ---------------- */
+  const hall = new THREE.Group(); scene.add(hall); const hallMats = [];
+  const metal = (color, rough, metalness, emissive, ei) => { const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness, emissive: emissive || 0, emissiveIntensity: ei || 0, transparent: true }); hallMats.push(m); return m; };
+  { const floor = new THREE.Mesh(new THREE.CylinderGeometry(150, 150, 2, 96), metal(0x17120a, .75, .35)); floor.position.y = -24; hall.add(floor);
+    [40, 80, 120].forEach((r, i) => { const g = new THREE.Mesh(new THREE.TorusGeometry(r, .25, 8, 160), metal(0x3a2a12, .5, .6, 0xffb347, .9)); g.rotation.x = Math.PI / 2; g.position.y = -22.9; hall.add(g); });
+    const ceil = new THREE.Mesh(new THREE.TorusGeometry(90, 5, 16, 96), metal(0x2b2014, .55, .6, 0xff8a2a, .35)); ceil.rotation.x = Math.PI / 2; ceil.position.y = 34; hall.add(ceil);
+    const ceil2 = new THREE.Mesh(new THREE.TorusGeometry(52, 2.5, 12, 96), metal(0x2b2014, .5, .7, 0xffb347, .55)); ceil2.rotation.x = Math.PI / 2; ceil2.position.y = 30; hall.add(ceil2);
+    const pillarG = new THREE.BoxGeometry(6, 58, 6), pillarM = metal(0x1e160c, .7, .4), stripG = new THREE.BoxGeometry(.5, 44, .5), stripM = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true }); hallMats.push(stripM);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; const p = new THREE.Mesh(pillarG, pillarM); p.position.set(Math.cos(a) * 135, 5, Math.sin(a) * 135); p.lookAt(0, 5, 0); hall.add(p); const strip = new THREE.Mesh(stripG, stripM); strip.position.set(Math.cos(a) * 131.4, 5, Math.sin(a) * 131.4); hall.add(strip); }
+    // central console + monitors (canvas textures from the OS overlay + procedural)
+    const desk = new THREE.Mesh(new THREE.CylinderGeometry(16, 18, 3, 48, 1, true), metal(0x2a1d0e, .5, .7, 0xff8a2a, .15)); desk.position.y = -20; hall.add(desk);
+    const monTex = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
+    const monTexCache = new Map(); /* one GPU texture per OS canvas (two canvases feed four monitors); re-uploaded only when the OS overlay redraws */ [[$('mon-tl'), -26, -6, 0, .3], [$('mon-sc'), 26, -6, 0, -.3], [$('mon-tl'), 0, -4, -28, 0], [$('mon-sc'), 0, -2, 28, Math.PI]].forEach(([cv, x, y, z, ry]) => { const tex = monTexCache.get(cv) || (monTexCache.set(cv, monTex(cv)), monTexCache.get(cv)); const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), new THREE.MeshBasicMaterial({ map: tex, transparent: true, color: 0xffd9a0 })); hallMats.push(m.material); m.position.set(x, y, z); m.rotation.y = ry || (x ? -x / Math.abs(x) * .9 : 0); m.lookAt(0, y, 0); m.rotateY(Math.PI); hall.add(m); const frame = new THREE.Mesh(new THREE.BoxGeometry(15.2, 7.2, .6), metal(0x3a2a14, .5, .7, 0xff8a2a, .25)); frame.position.copy(m.position); frame.quaternion.copy(m.quaternion); frame.translateZ(-.4); hall.add(frame); }); hall.userData.monitors = [...monTexCache.values()];
+    // hologram ring above console (timeline plane marker)
+    const holo = new THREE.Mesh(new THREE.RingGeometry(19, 19.6, 96), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, side: THREE.DoubleSide })); hallMats.push(holo.material); holo.rotation.x = -Math.PI / 2; holo.position.y = -2; hall.add(holo); hall.userData.holo = holo;
+    for (let i = 0; i < 6; i++) { const s = sprite(COL.amber, 18, .35, hall); s.position.set(Math.cos(i / 6 * TAU) * 131, 5, Math.sin(i / 6 * TAU) * 131); hallMats.push(s.material); }
+  }
+  /* ---------------- SET 2: Temporal Loom — coaxial ring stack, cable web, white-hot core, plumes, gangway ---------------- */
+  const loom = new THREE.Group(); loom.position.set(92, 0, 0); scene.add(loom); const loomMats = []; const loomRings = []; const LOOM_CORE = new THREE.Vector3(96, 0, 0);
+  const lokiZ = T => lerp(210, 42, ss(62, 94, T)); /* the walker on the gangway (loom-local z) */
+  { const lm = (color, rough, metalness, emissive, ei, extra) => { const m = new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough, metalness, emissive, emissiveIntensity: ei, transparent: true }, extra || {})); loomMats.push(m); return m; };
+    const ringM = lm(0x2a2622, .5, .4, 0xffa050, .1), finM = lm(0x2a2622, .6, .35, 0xff7a20, .03), hubM = lm(0x1c1816, .45, .6, 0xffb060, .8), drumM = lm(0x2a2622, .5, .4, 0xffa050, .08, { side: THREE.DoubleSide }), lightM = new THREE.MeshBasicMaterial({ color: 0xffb060, transparent: true }); loomMats.push(lightM);
+    const ringPts = (r, x, n, ph = 0) => { const o = []; for (let k = 0; k < n; k++) { const a = k / n * TAU + ph; o.push([x, Math.cos(a) * r, Math.sin(a) * r]); } return o; };
+    const RINGS = [{ x: -50, r: 40, tube: 2.4, fins: 14, spokes: 8, hub: 11, sp: .12 }, { x: -26, r: 25, tube: 1.3, inner: 21, spokes: 24, sp: -.35 }, { x: -8, r: 15, tube: 1.0, spokes: 12, sp: .6 }, { x: 12, r: 22, tube: 1.5, drum: 6, lights: 30, sp: -.28 }, { x: 44, r: 38, tube: 2.6, blocks: 12, hoop: 50, hub: 12, sp: .09 }];
+    RINGS.forEach(d => { const piv = new THREE.Group(); piv.position.x = d.x; loom.add(piv); const cx = 92 + d.x; const torus = new THREE.Mesh(new THREE.TorusGeometry(d.r, d.tube, 10, 96), ringM); torus.rotation.y = Math.PI / 2; piv.add(torus);
+      if (d.inner) { const t2 = new THREE.Mesh(new THREE.TorusGeometry(d.inner, d.tube * .5, 8, 96), ringM); t2.rotation.y = Math.PI / 2; piv.add(t2); }
+      if (d.spokes) { const ri = d.hub || 1.5, ro = d.inner || d.r, sg = new THREE.BoxGeometry(.5, .5, ro - ri); for (let k = 0; k < d.spokes; k++) { const a = (k + .5) / d.spokes * TAU, rr = (ri + ro) / 2; const s = new THREE.Mesh(sg, ringM); s.position.set(0, Math.cos(a) * rr, Math.sin(a) * rr); s.lookAt(cx, 0, 0); piv.add(s); } }
+      if (d.fins) { const fg = new THREE.BoxGeometry(2.6, 1.1, 18); for (let k = 0; k < d.fins; k++) { const a = (k + .5) / d.fins * TAU; const f = new THREE.Mesh(fg, finM); f.position.set(0, Math.cos(a) * (d.r + 9.5), Math.sin(a) * (d.r + 9.5)); f.lookAt(cx, 0, 0); piv.add(f); } }
+      if (d.hub) { const h = new THREE.Mesh(new THREE.CylinderGeometry(d.hub, d.hub, 5, 28, 1, true), drumM); h.rotation.z = Math.PI / 2; piv.add(h); const hd = new THREE.Mesh(new THREE.CylinderGeometry(d.hub * .7, d.hub * .7, 5.4, 28), hubM); hd.rotation.z = Math.PI / 2; piv.add(hd); }
+      if (d.drum) { const dr = new THREE.Mesh(new THREE.CylinderGeometry(d.r - 1.2, d.r - 1.2, d.drum, 48, 1, true), drumM); dr.rotation.z = Math.PI / 2; piv.add(dr); const lg = new THREE.BoxGeometry(1.4, 1.3, 1.3); for (let k = 0; k < d.lights; k++) { const a = k / d.lights * TAU; const l = new THREE.Mesh(lg, lightM); l.position.set(0, Math.cos(a) * (d.r - 1.2), Math.sin(a) * (d.r - 1.2)); l.lookAt(cx, 0, 0); piv.add(l); } }
+      if (d.blocks) { const bg = new THREE.BoxGeometry(7, 9, 6.5); for (let k = 0; k < d.blocks; k++) { const a = (k + .5) / d.blocks * TAU; const b = new THREE.Mesh(bg, finM); b.position.set(1.5, Math.cos(a) * (d.r + 3.5), Math.sin(a) * (d.r + 3.5)); b.lookAt(cx + 1.5, 0, 0); piv.add(b); } }
+      if (d.hoop) { const hp = new THREE.Mesh(new THREE.TorusGeometry(d.hoop, .22, 6, 128), finM); hp.rotation.y = Math.PI / 2; hp.rotation.x = .12; hp.position.x = 2; piv.add(hp); }
+      loomRings.push({ piv, sp: d.sp, base: piv.rotation.clone() }); });
+    // cable web: each rim laced to the next (two crossing cables per anchor + a straight one) and guy-cables beyond both end rings
+    const cab = [], NA = 24; for (let i = 0; i < RINGS.length - 1; i++) { const a = ringPts(RINGS[i].r, RINGS[i].x, NA, i * .13), b = ringPts(RINGS[i + 1].r, RINGS[i + 1].x, NA, (i + 1) * .13); for (let k = 0; k < NA; k++) { cab.push(...a[k], ...b[(k + 3) % NA], ...a[k], ...b[(k + NA - 3) % NA]); if (k % 2 === 0) cab.push(...a[k], ...b[k]); } }
+    for (let k = 0; k < 16; k++) { const a = rnd(TAU), a2 = a + rnd(-.4, .4), r0 = RINGS[0].r + 9, r1 = RINGS[4].r + 4; cab.push(RINGS[0].x, Math.cos(a) * r0, Math.sin(a) * r0, RINGS[0].x - rnd(60, 140), Math.cos(a2) * rnd(30, 90), Math.sin(a2) * rnd(30, 90)); cab.push(RINGS[4].x, Math.cos(a) * r1, Math.sin(a) * r1, RINGS[4].x + rnd(60, 140), Math.cos(a2) * rnd(30, 90), Math.sin(a2) * rnd(30, 90)); }
+    const cabG = new THREE.BufferGeometry(); cabG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(cab), 3)); const cables = new THREE.LineSegments(cabG, new THREE.LineBasicMaterial({ color: 0xb9ad98, transparent: true, opacity: .42 })); loom.add(cables); loomMats.push(cables.material);
+    // core
+    loom.userData.core = sprite(C(1, .95, .85), 16, .9, loom); loom.userData.core2 = sprite(COL.orange, 44, .5, loom); loom.userData.haze = sprite(COL.orange, 170, .08, loom); [loom.userData.core, loom.userData.core2, loom.userData.haze].forEach(s => { s.position.x = 4; loomMats.push(s.material); });
+    // plumes: raw time streaming into the core from -x (wide feathered burst), the woven thread leaving towards +x (tight bundle)
+    const mkPlume = (n, dirx, spread, lenMin, lenMax, segs, x0) => { const pos = [], fr = [], sd = [], pp = [], pf = [], ps = [], pz = []; for (let i = 0; i < n; i++) { const s = R(), th = rnd(TAU), ph = Math.pow(R(), .6) * spread; let d = [dirx * Math.cos(ph), Math.sin(ph) * Math.cos(th), Math.sin(ph) * Math.sin(th)], p = [x0 + dirx * rnd(0, 3), rnd(-1.5, 1.5), rnd(-1.5, 1.5)]; const L = rnd(lenMin, lenMax), step = L / segs, c = [rnd(-1, 1) * .06, rnd(-1, 1) * .11, rnd(-1, 1) * .11]; for (let k = 0; k < segs; k++) { d = v3norm([d[0] + c[0] + rnd(-1, 1) * .06, d[1] + c[1] * (1 + Math.sin(k * .7 + s * 9)) + rnd(-1, 1) * .06, d[2] + c[2] * (1 + Math.cos(k * .6 + s * 7)) + rnd(-1, 1) * .06]); const q = v3add(p, d, step); pos.push(p[0], p[1], p[2], q[0], q[1], q[2]); fr.push(k / segs, (k + 1) / segs); sd.push(s, s); if (k % 2 === 1) { pp.push(q[0], q[1], q[2]); pf.push((k + 1) / segs); ps.push(s); pz.push(rnd(14, 34) * (1 - (k + 1) / segs * .5)); } p = q; } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('aFrac', new THREE.BufferAttribute(new Float32Array(fr), 1)); g.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(sd), 1)); const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pp), 3)); pg.setAttribute('aFrac', new THREE.BufferAttribute(new Float32Array(pf), 1)); pg.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(ps), 1)); pg.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(pz), 1)); g.userData.puffs = pg; return g; };
+    const plumeMat = new THREE.ShaderMaterial({ vertexShader: PLUME_VS, fragmentShader: PLUME_FS, uniforms: { uT: U.uT, uFade: fades.loom, uFail: hot, uTint: { value: 1 }, uHot: { value: C(1, .97, .9) }, uMid: { value: C(1, .72, .38) }, uCold: { value: C(.6, .3, .28) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const plumeL = new THREE.LineSegments(mkPlume(Q.plumes, -1, 1.25, 50, 150, 22, 4), plumeMat), plumeR = new THREE.LineSegments(mkPlume(Math.round(Q.plumes * .45), 1, .5, 60, 160, 22, 4), plumeMat); plumeL.frustumCulled = plumeR.frustumCulled = false; loom.add(plumeL, plumeR);
+    const puffMat = new THREE.ShaderMaterial({ vertexShader: PLUMEPT_VS, fragmentShader: PLUMEPT_FS, uniforms: Object.assign({ uPR: U.uPR }, plumeMat.uniforms), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); [plumeL, plumeR].forEach(l => { const pt = new THREE.Points(l.geometry.userData.puffs, puffMat); pt.frustumCulled = false; loom.add(pt); });
+    // gangway: the long catwalk out to the platform beneath the core (loom-local x = 4, under LOOM_CORE)
+    const gw = new THREE.Group(); gw.position.x = 4; loom.add(gw); const GW = { z0: 26, z1: 218 }, len = GW.z1 - GW.z0, zc = (GW.z0 + GW.z1) / 2, DY = -14;
+    const grateTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#17130f'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#7a6a52'; g.lineWidth = 2; for (let i = 0; i <= 64; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.stroke(); } g.strokeStyle = '#4a3f30'; g.lineWidth = 1; for (let i = 4; i < 64; i += 8) { g.beginPath(); g.moveTo(0, i); g.lineTo(64, i); g.stroke(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 60); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })();
+    const deckM = lm(0x8a7a66, .55, .5, 0xffb070, .22, { map: grateTex, emissiveMap: grateTex }), curbM = lm(0x3a342c, .5, .8, 0xffa040, .12), railM = lm(0x5a5046, .35, .9, 0xffa040, .1), stripM = new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true }); loomMats.push(stripM);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(6.4, .5, len), deckM); deck.position.set(0, DY, zc); gw.add(deck); const spine = new THREE.Mesh(new THREE.BoxGeometry(.35, .06, len), stripM); spine.position.set(0, DY + .28, zc); gw.add(spine);
+    const railG = new THREE.CylinderGeometry(.12, .12, len, 8); railG.rotateX(Math.PI / 2); [-3.05, 3.05].forEach(x => { const curb = new THREE.Mesh(new THREE.BoxGeometry(.5, .36, len), curbM); curb.position.set(x, DY + .3, zc); gw.add(curb); const s = new THREE.Mesh(new THREE.BoxGeometry(.3, .06, len), stripM); s.position.set(x, DY + .5, zc); gw.add(s); [.9, 1.55].forEach(h => { const r = new THREE.Mesh(railG, railM); r.position.set(x * 1.04, DY + h, zc); gw.add(r); }); });
+    const postG = new THREE.BoxGeometry(.14, 1.4, .14); for (let z = GW.z0 + 4; z < GW.z1; z += 7) [-3.17, 3.17].forEach(x => { const p = new THREE.Mesh(postG, railM); p.position.set(x, DY + .9, z); gw.add(p); });
+    const plat = new THREE.Mesh(new THREE.CylinderGeometry(8, 8.6, .7, 40), deckM); plat.position.set(0, DY, GW.z0); gw.add(plat); const platRing = new THREE.Mesh(new THREE.TorusGeometry(7.6, .14, 6, 64), stripM); platRing.rotation.x = Math.PI / 2; platRing.position.set(0, DY + .36, GW.z0); gw.add(platRing);
+    const FL = buildFigure({ tva: true }); FL.g.position.set(4, DY + .25, 200); FL.g.rotation.y = Math.PI; loom.add(FL.g); loom.userData.fig = FL;
+  }
+  /* ---------------- timeline (sacred line + branches) ---------------- */
+  const tlMat = brMat(fades.tl, COL.amber, COL.lime, C(.06, .05, .02), C(.55, .4, .15), LOOM_CORE, 0); const tlMesh = buildTubes(TL.branches, [10, 7, 5, 4, 3, 3, 3], tlMat, { taper: .3 }); scene.add(tlMesh);
+  const tlGlow = sprite(COL.amber, 1, 0); /* follows the growth tip of the sacred line */
+  /* ---------------- SET 3: End of Time (bridge, figure, throne, tree) ---------------- */
+  const eot = new THREE.Group(); scene.add(eot);
+  fades.ghost = { value: 0 }; const ghostHot = { value: 0 }, ghostDying = { value: 1 }, ghostLineFade = { value: 0 }; const ghostMat = brMat(fades.ghost, COL.emer, COL.lime, C(.004, .007, .006), C(.015, .03, .027), new THREE.Vector3(0, 5, 0), 0, .6, .35); ghostMat.uniforms.uDying = ghostDying; ghostMat.uniforms.uHot = ghostHot;
+  const ghosts = new THREE.Group(); eot.add(ghosts); { const fl = [], flF = [], flS = []; TL.branches.forEach(b => { const n = b.pts.length - 1, s = ((b.id * 7919) % 1000) / 1000; for (let i = 0; i < n; i++) { fl.push(...b.pts[i], ...b.pts[i + 1]); flF.push(i / n, (i + 1) / n); flS.push(s, s); } }); const flG = new THREE.BufferGeometry(); flG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(fl), 3)); flG.setAttribute('aFrac', new THREE.BufferAttribute(new Float32Array(flF), 1)); flG.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(flS), 1));
+    const lineMat = new THREE.ShaderMaterial({ vertexShader: PLUME_VS, fragmentShader: PLUME_FS, uniforms: { uT: U.uT, uFade: ghostLineFade, uFail: ghostHot, uTint: { value: 0 }, uHot: { value: C(.6, 1, .7) }, uMid: { value: C(.2, .8, .4) }, uCold: { value: C(.02, .2, .08) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    [[-6, 22, 120, .12, Math.PI / 2, .1, 1.0], [-60, 10, 70, .35, Math.PI / 2 + .7, .25, 1.3], [55, 18, 40, -.25, -Math.PI / 2 + .35, .15, 1.2], [0, 48, -30, 1.0, .2, .3, 1.4], [20, 6, 150, -.1, Math.PI / 2 - .4, -.3, .9]].forEach(t => { const m = new THREE.Mesh(tlMesh.geometry, ghostMat); m.frustumCulled = false; m.position.set(t[0], t[1], t[2]); m.rotation.set(t[3], t[4], t[5]); m.scale.setScalar(t[6]); ghosts.add(m); const l = new THREE.LineSegments(flG, lineMat); l.frustumCulled = false; l.position.copy(m.position); l.rotation.copy(m.rotation); l.scale.copy(m.scale); ghosts.add(l); }); }
+  const bridgeFade = { value: 0 }; const bridge = new THREE.Mesh(new THREE.PlaneGeometry(7, 188, 2, 80), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: BRIDGE_FS, uniforms: { uT: U.uT, uFade: bridgeFade }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); bridge.rotation.x = -Math.PI / 2; bridge.position.set(0, -.2, 79); eot.add(bridge);
+  // the figure at the end of time (walks the bridge of light, turns, sits, holds the timelines)
+  const FE = buildFigure(); const fig = FE.g; eot.add(fig);
+  // throne: grown from branch records through the tube builder
+  const throneB = []; { let id = 0; const seat = [0, .4, -4]; for (let i = 0; i < 54; i++) { const a = (i / 54) * Math.PI * 1.35 - Math.PI * .675 + Math.PI; const r0 = 2.6, pts = []; const h = 9 + rnd(0, 9), lean = rnd(3, 9); for (let k = 0; k <= 14; k++) { const f = k / 14; const r = r0 + f * f * lean, y = seat[1] + f * h + Math.sin(f * Math.PI) * rnd(-.6, .6); pts.push([seat[0] + Math.cos(a) * r + Math.sin(f * 9 + i) * .25, y, seat[2] + Math.sin(a) * r * .55 - f * 2.5]); } throneB.push({ id: id++, depth: i % 3 === 0 ? 1 : 3, pts, thick: i % 3 === 0 ? .42 : .2, t0: 134 + rnd(0, 9), dur: rnd(4, 8), len: h, parent: -1, attach: 0 }); }
+    // armrests + base ring
+    for (let s = -1; s <= 1; s += 2) { const pts = []; for (let k = 0; k <= 10; k++) { const f = k / 10; pts.push([seat[0] + s * (1.6 + f * .6), seat[1] + 1.6 + Math.sin(f * Math.PI) * .3, seat[2] + 2.2 - f * 4.2]); } throneB.push({ id: id++, depth: 0, pts, thick: .35, t0: 136, dur: 5, len: 5, parent: -1, attach: 0 }); }
+    for (let i = 0; i < 3; i++) { const pts = []; const r = 3.2 + i * .9; for (let k = 0; k <= 28; k++) { const a = k / 28 * TAU; pts.push([seat[0] + Math.cos(a) * r, seat[1] - .3 - i * .25, seat[2] + Math.sin(a) * r]); } throneB.push({ id: id++, depth: 0, pts, thick: .3 - i * .06, t0: 134 + i, dur: 6, len: 20, parent: -1, attach: 0 }); } }
+  const throneMat = brMat(fades.eot, COL.emer, COL.gold, C(.02, .05, .04), C(.1, .4, .3), new THREE.Vector3(0, 3, -4), 0); throneMat.uniforms.uDying = { value: 0 }; const throne = buildTubes(throneB, [8, 6, 5, 4], throneMat, { taper: .5 }); eot.add(throne);
+  const seatDisc = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, .5, 32), new THREE.MeshStandardMaterial({ color: 0x0c1a14, roughness: .6, metalness: .5, emissive: 0x1aff66, emissiveIntensity: .05, transparent: true })); seatDisc.position.set(0, 1.55, -4); eot.add(seatDisc); const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.3, 1.4, 24), seatDisc.material); pedestal.position.set(0, .75, -4); eot.add(pedestal);
+  const throneGlow = sprite(COL.emer, 1, 0, eot); throneGlow.position.set(0, 4, -6); const throneGlow2 = sprite(COL.pale, 1, 0, eot); throneGlow2.position.set(0, 3.5, -5);
+  // held timelines: thick dark ropes radiating from the hands, each wrapped in glowing fibre helices near the fist
+  const ROPE_O = [0, 3.8, -1.4]; const ropeFade = { value: 0 }; const ropeB = []; const fib = [], fibF = [], fibS = [];
+  { const n = 16; for (let i = 0; i < Q.ropes; i++) { const u = rnd(TAU), v = Math.acos(rnd(-.3, 1)); let d = [Math.sin(v) * Math.cos(u), Math.cos(v), Math.sin(v) * Math.sin(u)]; if (d[2] > .3) d = v3norm([d[0] * 1.4, d[1] + .3, .3 - (d[2] - .3)]); const L = rnd(45, 150), st = L / n, c = [rnd(-1, 1) * .2, rnd(-.25, .15), rnd(-1, 1) * .2]; let p = v3add(ROPE_O, d, 1.1); const pts = []; for (let k = 0; k <= n; k++) { pts.push(p); d = v3norm(v3add(d, c, k / n * .14)); p = v3add(p, d, st); } const thick = i % 4 === 0 ? .38 : .24; ropeB.push({ id: i, depth: i % 4 === 0 ? 0 : 1, pts, thick, t0: 136 + rnd(0, 7), dur: rnd(3, 6), len: L, parent: -1, attach: 0 });
+      const seg = 18, fl = Math.min(30, L * .5), tmpA = [0, 0, 0], tmpB = [0, 0, 0]; for (let h = 0; h < 3; h++) { const ph0 = rnd(TAU), s = R(), rad = thick * 1.7; for (let k = 0; k < seg; k++) { for (let e = 0; e < 2; e++) { const f = (k + e) / seg, t = f * fl / L; sampleBranch({ pts }, t, tmpA); sampleBranch({ pts }, Math.min(1, t + .02), tmpB); const tg = v3norm(v3add(tmpB, tmpA, -1)); let pp = v3cross(tg, Math.abs(tg[1]) < .9 ? [0, 1, 0] : [1, 0, 0]); pp = v3norm(pp); const qq = v3cross(tg, pp); const a = ph0 + f * 9; fib.push(tmpA[0] + (Math.cos(a) * pp[0] + Math.sin(a) * qq[0]) * rad, tmpA[1] + (Math.cos(a) * pp[1] + Math.sin(a) * qq[1]) * rad, tmpA[2] + (Math.cos(a) * pp[2] + Math.sin(a) * qq[2]) * rad); fibF.push(f); fibS.push(s); } } } } }
+  const ropeMat = brMat(ropeFade, COL.emer, COL.lime, C(.004, .012, .008), C(.01, .04, .025), new THREE.Vector3(ROPE_O[0], ROPE_O[1], ROPE_O[2]), 0, 1.6, .22); ropeMat.uniforms.uDying = { value: 0 }; const ropes = buildTubes(ropeB, [7, 5], ropeMat, { taper: .2 }); eot.add(ropes);
+  const fibG = new THREE.BufferGeometry(); fibG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(fib), 3)); fibG.setAttribute('aFrac', new THREE.BufferAttribute(new Float32Array(fibF), 1)); fibG.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(fibS), 1));
+  const fibres = new THREE.LineSegments(fibG, new THREE.ShaderMaterial({ vertexShader: PLUME_VS, fragmentShader: PLUME_FS, uniforms: { uT: U.uT, uFade: ropeFade, uFail: { value: 0 }, uTint: { value: 0 }, uHot: { value: C(.85, 1, .9) }, uMid: { value: COL.emer }, uCold: { value: C(.05, .3, .12) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); fibres.frustumCulled = false; eot.add(fibres);
+  // World Tree (root behind the throne)
+  const treeRoot = new THREE.Vector3(0, -1, -12); const treeG = new THREE.Group(); treeG.position.copy(treeRoot); eot.add(treeG);
+  const treeMat = brMat(fades.tree, COL.emer, COL.lime, C(.003, .012, .008), C(.03, .1, .07), new THREE.Vector3(0, 18, 0), 1, .9, .8); treeMat.uniforms.uDying = { value: 0 }; const treeMesh = buildTubes(TREE.branches, Q.radial, treeMat); treeG.add(treeMesh);
+  const L = TREE.leaves; let leafMesh; { const g = new THREE.InstancedBufferGeometry(), plane = new THREE.PlaneGeometry(1, 1); g.index = plane.index; g.attributes.position = plane.attributes.position; g.attributes.uv = plane.attributes.uv; const n = L.length, off = new Float32Array(n * 3), birth = new Float32Array(n), seed = new Float32Array(n), size = new Float32Array(n), id = new Float32Array(n), ix = new Float32Array(n); L.forEach((l, i) => { off.set(l.p, i * 3); birth[i] = l.birth; seed[i] = l.seed; size[i] = l.size; id[i] = l.b; ix[i] = i; }); g.setAttribute('aOffset', new THREE.InstancedBufferAttribute(off, 3)); g.setAttribute('aBirth', new THREE.InstancedBufferAttribute(birth, 1)); g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 1)); g.setAttribute('aSize', new THREE.InstancedBufferAttribute(size, 1)); g.setAttribute('aId', new THREE.InstancedBufferAttribute(id, 1)); g.setAttribute('aIdx', new THREE.InstancedBufferAttribute(ix, 1)); g.instanceCount = n; leafMesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: LEAF_VS, fragmentShader: LEAF_FS, uniforms: { uT: U.uT, uWind: U.uWind, uSel: U.uSel, uSelLeaf: U.uSelLeaf, uDim: U.uDim, uFog: U.uFog, uFade: fades.tree }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); leafMesh.frustumCulled = false; treeG.add(leafMesh); }
+  { const n = Q.clouds, g = new THREE.InstancedBufferGeometry(), plane = new THREE.PlaneGeometry(1, 1); g.index = plane.index; g.attributes.position = plane.attributes.position; g.attributes.uv = plane.attributes.uv; const off = new Float32Array(n * 3), birth = new Float32Array(n), seed = new Float32Array(n), size = new Float32Array(n), tint = new Float32Array(n); const src = L.filter((l, i) => i % 3 === 0); let cy = 0; for (const l of L) cy += l.p[1]; cy /= Math.max(1, L.length);
+    for (let i = 0; i < n; i++) { if (i < 10) { const a = i / 10 * TAU, r = i < 6 ? 30 : 62; off.set([Math.cos(a) * r + rnd(-8, 8), cy + rnd(-4, 16), Math.sin(a) * r + rnd(-8, 8)], i * 3); size[i] = rnd(55, 85); birth[i] = 152 + rnd(24, 40); tint[i] = i % 3 === 0 ? 1 : 0; } else if (i < 34) { const a = rnd(TAU), r = rnd(85, 150); off.set([Math.cos(a) * r, cy + rnd(-35, 30), Math.sin(a) * r], i * 3); size[i] = rnd(70, 125); birth[i] = 160 + rnd(0, 40); tint[i] = 1; /* far teal nebula */ } else { const l = src[Math.floor(R() * src.length)]; off.set([l.p[0] + rnd(-4, 4), l.p[1] + rnd(-2, 6), l.p[2] + rnd(-4, 4)], i * 3); size[i] = rnd(10, 28); birth[i] = l.birth + rnd(.5, 3); tint[i] = R() < .5 ? 0 : 2; /* violet / pink blossom */ } seed[i] = R(); }
+    g.setAttribute('aOffset', new THREE.InstancedBufferAttribute(off, 3)); g.setAttribute('aBirth', new THREE.InstancedBufferAttribute(birth, 1)); g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 1)); g.setAttribute('aSize', new THREE.InstancedBufferAttribute(size, 1)); g.setAttribute('aTint', new THREE.InstancedBufferAttribute(tint, 1)); g.instanceCount = n; const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: CLOUD_VS, fragmentShader: CLOUD_FS, uniforms: { uT: U.uT, uFog: U.uFog, uFade: fades.tree, uBlue: { value: C(.3, .28, .85) }, uCyan: { value: C(.55, .42, 1) }, uPink: { value: COL.pink }, uGreen: { value: C(.06, .4, .3) }, uGold: { value: COL.gold } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.frustumCulled = false; m.renderOrder = 2; treeG.add(m); }
+  const heartGlow = sprite(COL.emer, 1, 0, treeG), heartGlow2 = sprite(COL.pale, 1, 0, treeG), heartHaze = sprite(C(.15, .6, .35), 1, 0, treeG); [heartGlow, heartGlow2, heartHaze].forEach(s => s.position.set(0, 15, 0));
+  const trunkGlows = [sprite(C(.2, .5, .3), 1, 0, treeG), sprite(C(.35, .45, .2), 1, 0, treeG), sprite(C(.15, .45, .4), 1, 0, treeG)]; trunkGlows.forEach((s, i) => s.position.set(0, 28 + i * 22, 0));
+  const ground = new THREE.Mesh(new THREE.RingGeometry(0.5, 600, 64, 28), new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: NOISE + `uniform float uT,uGrow,uFade;varying vec2 vUv;void main(){vec2 p=vUv-0.5;float r=length(p)*2.0;float n=fbm(vec3(p*6.0,uT*0.03));vec3 col=mix(vec3(0.01,0.04,0.04),vec3(0.03,0.12,0.09),n)+vec3(0.1,0.6,0.3)*smoothstep(0.9,0.98,noise(vec3(p*60.0,uT*0.2)))*0.5;float a=smoothstep(1.0,0.1,r)*(0.3+0.35*uGrow)*uFade;gl_FragColor=vec4(col*a,a);}`, uniforms: { uT: U.uT, uGrow: U.uGrow, uFade: fades.eot }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); ground.rotation.x = -Math.PI / 2; ground.position.y = -6; eot.add(ground);
+  /* ---------------- particles: dust, stars, energy (timeline + tree), sparks, cursor swarm ---------------- */
+  const ND = Q.dust; { const p = new Float32Array(ND * 3), sz = new Float32Array(ND), sd = new Float32Array(ND); for (let i = 0; i < ND; i++) { const u = rnd(TAU), v = Math.acos(rnd(-1, 1)), r = Math.pow(R(), .5); p.set([r * Math.sin(v) * Math.cos(u) * 220, 20 + r * Math.cos(v) * 160, r * Math.sin(v) * Math.sin(u) * 220], i * 3); sz[i] = rnd(.6, 2.2); sd[i] = R(); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aSize', new THREE.BufferAttribute(sz, 1)); g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1)); const dust = new THREE.Points(g, new THREE.ShaderMaterial({ vertexShader: DUST_VS, fragmentShader: DUST_FS, uniforms: { uT: U.uT, uPR: U.uPR, uGrow: U.uGrow, uFog: U.uFog, uColor: { value: C(.6, .8, .7) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); dust.frustumCulled = false; scene.add(dust); }
+  { const n = 1600, p = new Float32Array(n * 3), sz = new Float32Array(n), al = new Float32Array(n); for (let i = 0; i < n; i++) { const u = rnd(TAU), v = Math.acos(rnd(-1, 1)), r = rnd(900, 1400); p.set([r * Math.sin(v) * Math.cos(u), r * Math.cos(v), r * Math.sin(v) * Math.sin(u)], i * 3); sz[i] = rnd(3, 7); al[i] = rnd(.08, .35); } mkPoints(p, sz, al, C(.7, .8, .8), .3); }
+  const NE = Q.energy; const ep = { b: new Int32Array(NE), t: new Float32Array(NE), sp: new Float32Array(NE), head: new Float32Array(NE * 3), tail: new Float32Array(NE * 3), hs: new Float32Array(NE), ha: new Float32Array(NE), ts: new Float32Array(NE), ta: new Float32Array(NE) };
+  for (let i = 0; i < NE; i++) { ep.t[i] = rnd(); ep.sp[i] = rnd(.12, .45); ep.hs[i] = rnd(1.2, 2.6); ep.ha[i] = rnd(.5, 1); ep.ts[i] = ep.hs[i] * 1.6; ep.ta[i] = ep.ha[i] * .25; }
+  const eFade = { value: 1 }; const energyHead = mkPoints(ep.head, ep.hs, ep.ha, C(1, .95, .75), 1, eFade), energyTail = mkPoints(ep.tail, ep.ts, ep.ta, C(.9, .75, .4), 1, eFade);
+  const tmp3 = [0, 0, 0]; let eSet = 'tl'; const childrenOf = (B) => { const ch = B.map(() => []); B.forEach(b => { if (b.parent >= 0 && B[b.parent]) ch[b.parent].push(b.id); }); return ch; }; const chTL = childrenOf(TL.branches), chTR = childrenOf(TREE.branches);
+  function updateEnergy(dt, T) { const useTree = T >= 150; const B = useTree ? TREE.branches : TL.branches, ch = useTree ? chTR : chTL, off = useTree ? treeRoot : { x: 0, y: 0, z: 0 }; if ((useTree ? 'tree' : 'tl') !== eSet) { eSet = useTree ? 'tree' : 'tl'; for (let i = 0; i < NE; i++) { ep.b[i] = 0; ep.t[i] = Math.random(); } energyHead.material.uniforms.uColor.value.copy(useTree ? C(.8, 1, .85) : C(1, .95, .75)); energyTail.material.uniforms.uColor.value.copy(useTree ? C(.3, .9, .6) : C(.9, .75, .4)); }
+    const act = useTree ? clamp((T - 152) / 30, .1, 1) : clamp((T - 34) / 40, .05, 1); const live = Math.floor(NE * (.15 + act * .85)); energyHead.geometry.setDrawRange(0, live); energyTail.geometry.setDrawRange(0, live); eFade.value = T < 32 ? 0 : T > 95 && T < 150 ? Math.max(0, 1 - (T - 95) / 4) : 1;
+    for (let i = 0; i < live; i++) { let b = B[ep.b[i]] || B[0]; let pr = ease((T - b.t0) / b.dur); if (pr <= 0) { ep.b[i] = 0; ep.t[i] = 0; b = B[0]; pr = ease((T - b.t0) / b.dur); if (pr <= 0) { ep.ha[i] = 0; ep.ta[i] = 0; continue; } }
+      ep.t[i] += dt * ep.sp[i] * (1 + (App.burstT > 0 ? 1.5 : 0)) * (b.depth === 0 ? .35 : 1);
+      if (ep.t[i] >= Math.min(1, pr)) { if (pr >= 1 && ch[b.id].length) { const kk = ch[b.id]; let nk = 0, pkid = -1; for (let j = 0; j < kk.length; j++) if (T > B[kk[j]].t0 && Math.random() * ++nk < 1) pkid = kk[j]; if (pkid >= 0) { ep.b[i] = pkid; ep.t[i] = 0; } else ep.t[i] = Math.min(1, pr) - .001; } else if (pr >= 1) { ep.b[i] = 0; ep.t[i] = 0; ep.sp[i] = rnd(.12, .45); } else ep.t[i] = pr - .001; }
+      const bb = B[ep.b[i]]; sampleBranch(bb, ep.t[i], tmp3); ep.head[i * 3] = tmp3[0] + off.x; ep.head[i * 3 + 1] = tmp3[1] + off.y; ep.head[i * 3 + 2] = tmp3[2] + off.z; sampleBranch(bb, ep.t[i] - .035, tmp3); ep.tail[i * 3] = tmp3[0] + off.x; ep.tail[i * 3 + 1] = tmp3[1] + off.y; ep.tail[i * 3 + 2] = tmp3[2] + off.z; const df = 1 / (1 + bb.depth * .12); ep.ha[i] = (.45 + .55 * Math.sin(i)) * df; ep.ta[i] = ep.ha[i] * .3; }
+    energyHead.geometry.attributes.position.needsUpdate = true; energyTail.geometry.attributes.position.needsUpdate = true; energyHead.geometry.attributes.aAlpha.needsUpdate = true; energyTail.geometry.attributes.aAlpha.needsUpdate = true; }
+  const NS = Q.sparks; const sp = { pos: new Float32Array(NS * 3), vel: new Float32Array(NS * 3), life: new Float32Array(NS), max: new Float32Array(NS), sz: new Float32Array(NS), al: new Float32Array(NS), next: 0 }; for (let i = 0; i < NS; i++) sp.sz[i] = rnd(.4, 1.1); const sparks = mkPoints(sp.pos, sp.sz, sp.al, C(.9, 1, .8), 1);
+  function emit(x, y, z, dx, dy, dz, spread, speed, n) { for (let k = 0; k < n; k++) { const i = sp.next; sp.next = (sp.next + 1) % NS; sp.pos.set([x, y, z], i * 3); sp.vel.set([dx * speed + rnd(-1, 1) * spread, dy * speed + rnd(-1, 1) * spread, dz * speed + rnd(-1, 1) * spread], i * 3); sp.max[i] = rnd(.4, 1.1); sp.life[i] = sp.max[i]; } }
+  const growIndex = B => { const idx = []; B.forEach((b, i) => { const s1 = Math.floor(b.t0 + b.dur); for (let s = Math.max(0, Math.floor(b.t0)); s <= s1; s++) (idx[s] || (idx[s] = [])).push(i); }); return idx; }; const giTL = growIndex(TL.branches), giTR = growIndex(TREE.branches); // branch ids growing during each tree-second
+  function updateSparks(dt, T) { const useTree = T >= 150; const B = useTree ? TREE.branches : TL.branches, off = useTree ? treeRoot : { x: 0, y: 0, z: 0 }; const act = (useTree ? giTR : giTL)[Math.floor(T)]; if (act) for (let ai = 0; ai < act.length; ai++) { const b = B[act[ai]]; const x = (T - b.t0) / b.dur; if (x <= 0 || x >= 1) continue; if (Math.random() < (b.depth < 3 ? .3 : .07)) { sampleBranch(b, ease(x), tmp3); emit(tmp3[0] + off.x, tmp3[1] + off.y, tmp3[2] + off.z, 0, 0, 0, .8 + b.thick, 0, 1); } }
+    for (let i = 0; i < NS; i++) { if (sp.life[i] <= 0) { sp.al[i] = 0; continue; } sp.life[i] -= dt; const k = i * 3; sp.pos[k] += sp.vel[k] * dt; sp.pos[k + 1] += sp.vel[k + 1] * dt; sp.pos[k + 2] += sp.vel[k + 2] * dt; sp.vel[k] *= .97; sp.vel[k + 1] *= .97; sp.vel[k + 2] *= .97; const f = sp.life[i] / sp.max[i]; sp.al[i] = f * f; } sparks.geometry.attributes.position.needsUpdate = true; sparks.geometry.attributes.aAlpha.needsUpdate = true; }
+  // cursor swarm: small motes that trail the pointer in view space
+  const NSW = 48; const sw = { pos: new Float32Array(NSW * 3), sz: new Float32Array(NSW).map(() => rnd(.5, 1.3)), al: new Float32Array(NSW).map(() => rnd(.2, .6)), ph: new Float32Array(NSW).map(() => rnd(TAU)) }; const swarm = mkPoints(sw.pos, sw.sz, sw.al, C(.9, 1, .8), .7); const swTarget = new THREE.Vector3(); const swV = new THREE.Vector3();
+
+  /* ---------------- camera ---------------- */
+  const cam = { pos: new THREE.Vector3(0, 2, 20), look: new THREE.Vector3(0, 0, 0), posT: new THREE.Vector3(), lookT: new THREE.Vector3(), fov: 46, fovT: 46, mx: 0, my: 0, pmx: 0, pmy: 0, drag: false, px: 0, py: 0, moved: 0, yaw: 0, pitch: 0, dist: 30, cinematic: true, focus: null, pointers: new Map(), pinch: 0, shake: 0 };
+  const _vs = [new THREE.Vector3(), new THREE.Vector3()]; let _vi = 0; const V = (x, y, z) => _vs[(_vi++) & 1].set(x, y, z); /* 2-slot scratch: cineTargets makes exactly two V() calls (p, l) and copies them out immediately */ const _up = new THREE.Vector3(0, 1, 0), _right = new THREE.Vector3(), _lk = new THREE.Vector3(), _sh = new THREE.Vector3();
+  function cineTargets(T) { // per-scene camera keyframes in tree-time
+    let p, l, f = 46;
+    if (T < 8) { p = V(-40, 2, 14); l = V(-60, 0, 0); f = 50; }
+    else if (T < 20) { const k = ss(8, 20, T); p = V(lerp(-40, 60, k), lerp(2, 18, k), lerp(14, 90, k)); l = V(lerp(-60, 0, k), lerp(0, -4, k), 0); f = lerp(50, 44, k); }
+    else if (T < 32) { const k = ss(20, 32, T); p = V(lerp(60, 22, k), lerp(18, 5, k), lerp(90, 54, k)); l = V(lerp(0, -10, k), -4, 0); }
+    else if (T < 46) { const k = ss(32, 46, T); p = V(lerp(-60, -10, k), lerp(2, 6, k), lerp(30, 52, k)); l = V(lerp(-62, -10, k), 0, 0); f = lerp(40, 46, k); }
+    else if (T < 62) { const k = ss(46, 62, T); p = V(lerp(-10, 10, k), lerp(6, 24, k), lerp(52, 95, k)); l = V(lerp(-10, 10, k), lerp(0, 2, k), 0); }
+    else if (T < 80) { const k = ss(62, 80, T), wz = lokiZ(T); p = V(lerp(10, 96, k), lerp(24, -8, k), lerp(95, wz + 26, k)); l = V(lerp(10, 96, k), lerp(2, -5, k), lerp(0, wz - 34, k)); f = lerp(46, 44, k); }
+    else if (T < 98) { const k = ss(80, 98, T), wz = lokiZ(T); p = V(96 + k * 5, lerp(-8, -4, k), wz + lerp(26, 30, k)); l = V(96, lerp(-5, 0, k), lerp(wz - 34, -8, k)); f = lerp(44, 48, k); }
+    else if (T < 108) { p = V(0, 30, 160); l = V(0, 6, 40); }
+    else if (T < 134) { const k = ss(108, 134, T); const fz = figZ(T); p = V(lerp(-14, 6, k), lerp(4, 6, k), fz + lerp(26, 18, k)); l = V(0, 3.5, fz - lerp(4, 16, k)); f = lerp(38, 42, k); }
+    else if (T < 152) { const k = ss(134, 152, T); p = V(lerp(8, 3, k), lerp(9, 11, k), lerp(22, 36, k)); l = V(0, lerp(4, 5, k), -4); f = lerp(42, 46, k); }
+    else if (T < 205) { const k = ss(152, 205, T); const kk = k * k; p = V(lerp(3, 24, kk), lerp(11, 50, kk), lerp(36, 205, kk)); l = V(0, lerp(5, 42, kk), lerp(-4, -12, kk)); f = lerp(46, 48, k); }
+    else { const k = Math.min(1, (T - 205) / 60); const a = k * .45 + Math.sin(T * .03) * .1 + .12; p = V(Math.sin(a) * (205 + k * 30), 50 + k * 8, Math.cos(a) * (205 + k * 30) - 12); l = V(0, 42, -12); f = 48; }
+    cam.posT.copy(p); cam.lookT.copy(l); cam.fovT = f; }
+  function figZ(T) { return lerp(120, 0, ease(clamp((T - 110) / 18, 0, 1))); }
+  function updateCam(dt, T) {
+    if (cam.focus) { const fp = cam.focus.pos; cam.lookT.set(fp[0], fp[1], fp[2]); const off = cam.focus.kind === 'leaf' ? 9 : 16; cam.posT.set(fp[0] + off * .6, fp[1] + off * .25, fp[2] + off * .8); }
+    else if (cam.cinematic) cineTargets(T); else { const cp = Math.cos(cam.pitch); cam.posT.set(cam.lookT.x + Math.sin(cam.yaw) * cp * cam.dist, cam.lookT.y + Math.sin(cam.pitch) * cam.dist, cam.lookT.z + Math.cos(cam.yaw) * cp * cam.dist); }
+    const r = cam.focus ? 2 : 1.2; cam.pos.lerp(cam.posT, 1 - Math.exp(-r * dt)); cam.look.lerp(cam.lookT, 1 - Math.exp(-1.4 * dt)); cam.fov = damp(cam.fov, cam.fovT, 1.5, dt); cam.mx = damp(cam.mx, cam.pmx, 2.5, dt); cam.my = damp(cam.my, cam.pmy, 2.5, dt);
+    camera.position.copy(cam.pos); const d = cam.pos.distanceTo(cam.look); _right.subVectors(cam.look, cam.pos).normalize().cross(_up).normalize(); _lk.copy(cam.look).addScaledVector(_right, (reduced ? 0 : cam.mx) * d * .05); _lk.y += (reduced ? 0 : -cam.my) * d * .03; cam.shake = damp(cam.shake, 0, 3, dt); if (cam.shake > .001) camera.position.add(_sh.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(cam.shake * .12)); camera.lookAt(_lk); camera.fov = cam.fov; camera.near = Math.max(.05, d * .01); camera.updateProjectionMatrix(); U.uFog.value = d < 40 ? .014 : lerp(.014, .0028, ss(40, 320, d)); }
+  /* ---------------- input ---------------- */
+  const ray = new THREE.Raycaster(), pv = new THREE.Vector3(); let hoverT = 0; const hoverQ = [0, 0, 0]; // pending hover pick (x, y, flag), resolved once per frame
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); cam.pointers.set(e.pointerId, [e.clientX, e.clientY]); if (cam.pointers.size === 1) { cam.drag = true; cam.px = e.clientX; cam.py = e.clientY; cam.moved = 0; } });
+  canvas.addEventListener('pointermove', e => { cam.pmx = (e.clientX / innerWidth - .5) * 2; cam.pmy = (e.clientY / innerHeight - .5) * 2; ray.setFromCamera(new THREE.Vector2(cam.pmx, -cam.pmy), camera); swTarget.copy(ray.ray.origin).addScaledVector(ray.ray.direction, 14);
+    if (cam.pointers.has(e.pointerId)) cam.pointers.set(e.pointerId, [e.clientX, e.clientY]); if (!cam.drag) { if (e.pointerType !== 'touch') { hoverQ[0] = e.clientX; hoverQ[1] = e.clientY; hoverQ[2] = 1; } return; } const dx = e.clientX - cam.px, dy = e.clientY - cam.py; cam.px = e.clientX; cam.py = e.clientY; cam.moved += Math.abs(dx) + Math.abs(dy);
+    if (!cam.cinematic) { cam.yaw -= dx * .004; cam.pitch = clamp(cam.pitch + dy * .003, -.6, 1.2); } else if (e.pointerType === 'touch') App.T = clamp(App.T - dy * .03, 0, App.T_END + 600); });
+  const endP = e => { cam.pointers.delete(e.pointerId); if (cam.pointers.size === 0) { const was = cam.drag; cam.drag = false; if (was && cam.moved < 6) pick(e.clientX, e.clientY); } }; canvas.addEventListener('pointerup', endP); canvas.addEventListener('pointercancel', endP);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); if (cam.cinematic && !cam.focus) App.T = clamp(App.T + e.deltaY * .018, 0, App.T_END + 600); else cam.dist = clamp(cam.dist * (1 + Math.sign(e.deltaY) * .09), 3, 900); }, { passive: false });
+  function projectPick(x, y, B, mids, off, radius, minT) { let best = null, bd = radius * radius; const T = App.T; for (let i = 0; i < B.length; i++) { const b = B[i]; if (b.root || T < b.t0 + b.dur * .3) continue; pv.set(mids[i * 3] + off.x, mids[i * 3 + 1] + off.y, mids[i * 3 + 2] + off.z).project(camera); if (pv.z > 1) continue; const sx = (pv.x + 1) / 2 * innerWidth, sy = (1 - pv.y) / 2 * innerHeight; const d = (sx - x) ** 2 + (sy - y) ** 2; if (d < bd) { bd = d; best = { kind: 'branch', id: i, branch: b, pos: [mids[i * 3] + off.x, mids[i * 3 + 1] + off.y, mids[i * 3 + 2] + off.z], timelineId: b.timelineId }; } } return best; }
+  function pick(x, y) { const T = App.T; let sel = null; if (T >= 34 && T < 100) sel = projectPick(x, y, TL.branches, tlMesh.userData.mids, { x: 0, y: 0, z: 0 }, 16); else if (T >= 154) { sel = projectPick(x, y, TREE.branches, treeMesh.userData.mids, treeRoot, 16); let bl = 11 * 11, bestLeaf = null; for (let i = 0; i < L.length; i++) { const l = L[i]; if (T < l.birth + .4) continue; pv.fromArray(l.p).add(treeRoot).project(camera); if (pv.z > 1) continue; const sx = (pv.x + 1) / 2 * innerWidth, sy = (1 - pv.y) / 2 * innerHeight; const d = (sx - x) ** 2 + (sy - y) ** 2; if (d < bl) { bl = d; bestLeaf = { kind: 'leaf', id: i, branch: TREE.branches[l.b], pos: [l.p[0] + treeRoot.x, l.p[1] + treeRoot.y, l.p[2] + treeRoot.z], birth: l.birth, timelineId: l.timelineId, set: 'tree' }; } } if (bestLeaf) sel = bestLeaf; }
+    if (sel) { sel.set = sel.set || (T < 100 ? 'timeline' : 'tree'); App.select(sel); emit(sel.pos[0], sel.pos[1], sel.pos[2], 0, 0, 0, 3, 0, 60); } else if (App.selected) App.select(null); }
+  function hoverPick(x, y) { const T = App.T; if (App.selected) return; const sel = T >= 34 && T < 100 ? projectPick(x, y, TL.branches, tlMesh.userData.mids, { x: 0, y: 0, z: 0 }, 14) : T >= 154 ? projectPick(x, y, TREE.branches, treeMesh.userData.mids, treeRoot, 14) : null; U.uSel.value = sel ? sel.id : -1; canvas.style.cursor = sel ? 'pointer' : (cam.cinematic ? 'default' : 'grab'); if (sel) hoverT = .6; }
+
+  /* ---------------- post ---------------- */
+  let composer = null, bloom = null, finalPass = null, tier = App.tier;
+  function setupPost() { if (composer) { composer.dispose?.(); composer = null; } if (!App.q.bloom) { resize(); return; } const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: tier === 'HIGH' ? 4 : 0 }); composer = new EffectComposer(renderer, rt); composer.addPass(new RenderPass(scene, camera)); bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .7, .6, .7); composer.addPass(bloom); composer.addPass(new OutputPass()); finalPass = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: U.uT, uAb: { value: 1 }, uVig: { value: .55 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: FINAL_FS }); composer.addPass(finalPass); resize(); }
+  // adaptive render scale: steps between 1.0 and the tier's dpr cap on measured fps. EffectComposer snapshots the renderer's pixel ratio when constructed, so it must be told explicitly (without this the post chain rendered at 1x on HiDPI screens).
+  const dprMax = () => Math.max(1, Math.min(devicePixelRatio || 1, App.q.dpr)); let dprCur = dprMax(), dprLock = false;
+  function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(dprCur); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (composer) { composer.setPixelRatio(dprCur); composer.setSize(w, h); } U.uPR.value = dprCur; App.dpr = dprCur; }
+  function setDpr(v, lock) { if (lock !== undefined) dprLock = !!lock; dprCur = clamp(Math.round(v * 100) / 100, 1, dprMax()); resize(); }
+  addEventListener('resize', () => { dprCur = Math.min(dprCur, dprMax()); resize(); }); setupPost(); resize();
+
+  /* ---------------- per-frame scene logic ---------------- */
+  let fps = 60, fAcc = 0, fN = 0, lowN = 0, highN = 0, warmN = 0, running = true, flash = null; const tipPos = [0, 0, 0]; let lastAlertSpark = 0;
+  function updateSets(dt, T) {
+    // fades
+    const fHall = ss(6, 14, T) * (1 - ss(46, 56, T)); const fLoom = ss(56, 64, T) * (1 - ss(95.5, 98, T)); const fTl = ss(31, 34, T) * (1 - ss(97, 99, T)); const fEot = ss(106, 114, T); const fTree = ss(150, 154, T);
+    fades.hall.value = damp(fades.hall.value, fHall, 3, dt); fades.loom.value = damp(fades.loom.value, fLoom, 3, dt); fades.tl.value = damp(fades.tl.value, fTl, 4, dt); fades.eot.value = damp(fades.eot.value, fEot, 2, dt); fades.tree.value = damp(fades.tree.value, fTree, 2, dt);
+    hall.visible = fades.hall.value > .01; loom.visible = fades.loom.value > .01; tlMesh.visible = fades.tl.value > .01; eot.visible = fades.eot.value > .005; treeG.visible = fades.tree.value > .005;
+    hallMats.forEach(m => { m.opacity = fades.hall.value; }); loomMats.forEach(m => { m.opacity = (m.userData.baseOp ?? (m.userData.baseOp = m.opacity || 1)) * fades.loom.value; });
+    U.uWarm.value = damp(U.uWarm.value, T < 100 ? ss(6, 16, T) : 0, 2, dt); U.uGrow.value = T < 100 ? ss(30, 80, T) * .6 : ss(110, 200, T);
+    if (fades.loom.value > .3) { keyL.position.copy(LOOM_CORE); keyL.intensity = fades.loom.value * (2200 + hot.value * 2500); keyL.distance = 600; } else { keyL.position.set(0, 26, 0); keyL.intensity = fades.hall.value * 60; keyL.distance = 220; } U.uNeb.value = fades.loom.value * .9; rimL.intensity = fades.eot.value * 90; rimL.position.set(0, 9, figZ(T) - 7); rimL.distance = 60;
+    dying.value = damp(dying.value, T > 95 && T < 150 ? 1 : T >= 150 ? 0 : 0, 1.5, dt); hot.value = T > 80 && T < 96 ? ss(80, 95, T) : 0;
+    // hall: monitors update + holo
+    if (hall.visible) { if (App.os.dirty) { App.os.dirty = false; hall.userData.monitors.forEach(t => t.needsUpdate = true); } hall.userData.holo.rotation.z += dt * .2; }
+    // sacred line tip glow
+    if (tlMesh.visible) { const b0 = TL.branches[0]; const pr = ease((T - b0.t0) / b0.dur); if (pr > 0 && pr < 1) { sampleBranch(b0, pr, tipPos); tlGlow.position.set(tipPos[0], tipPos[1], tipPos[2]); tlGlow.material.opacity = .9; tlGlow.scale.setScalar(6 + Math.sin(T * 6) * 1.2); if (Math.random() < .5) emit(tipPos[0], tipPos[1], tipPos[2], 1, 0, 0, 1.2, 3, 1); } else tlGlow.material.opacity = damp(tlGlow.material.opacity, 0, 4, dt); } else tlGlow.material.opacity = 0;
+    // loom: rings spin in plane (wobble + overspeed while failing), core flares, the walker crosses the gangway and raises his arms at the platform
+    if (loom.visible) { const fail = ss(80, 95, T); loomRings.forEach((r, i) => { const spd = r.sp * (1 + fail * 3); r.piv.rotation.x = r.base.x + T * spd; r.piv.rotation.y = Math.sin(T * (.9 + i * .3)) * .1 * fail; r.piv.rotation.z = Math.cos(T * (.7 + i * .2)) * .08 * fail; }); loomMats.forEach(m => { if (m.emissive) { m.emissive.setRGB(1, lerp(.5, .12, fail), lerp(.15, .04, fail)); m.emissiveIntensity = (m.userData.baseE ?? (m.userData.baseE = m.emissiveIntensity)) * (1 + fail * 3 + Math.sin(T * 20) * fail * .5); } });
+      const core = loom.userData.core; core.material.opacity = (.9 + fail * .1) * fades.loom.value; core.scale.setScalar(16 + fail * 30 + Math.sin(T * 9) * fail * 6); loom.userData.core2.scale.setScalar(44 + fail * 30); loom.userData.core2.material.opacity = (.45 + fail * .2) * fades.loom.value; loom.userData.haze.material.opacity = (.07 + fail * .1) * fades.loom.value;
+      const FL = loom.userData.fig, wz = lokiZ(T), walking = 1 - ss(92, 94, T), raise = ss(93, 96, T); FL.g.position.set(4, -13.75, wz); poseFig(FL, { walk: walking, ph: T * 5.4, sit: 0, hold: 0, raise }); FL.mats.forEach(m => m.opacity = fades.loom.value); handGlow(FL, raise, fades.loom.value); FL.glow.material.opacity = raise * .35 * fades.loom.value; FL.glow.scale.setScalar(4 + raise * 8);
+      if (fail > .2 && Math.random() < fail * .6) emit(96 + rnd(-20, 20), rnd(-30, 30), rnd(-30, 30), 0, 0, 0, 8 * fail, 0, 2); cam.shake = Math.max(cam.shake, fail * .8 * (T < 95.5 ? 1 : 0)); }
+    if (T > 95 && T < 97 && !flash) { flash = { s: sprite(C(1, 1, .9), 40, 1), t: 0 }; flash.s.position.copy(LOOM_CORE); cam.shake = 3; }
+    if (flash) { flash.t += dt; flash.s.scale.setScalar(40 + flash.t * 400); flash.s.material.opacity = Math.max(0, 1 - flash.t / 1.6); if (flash.t > 1.6 || T < 94) { scene.remove(flash.s); flash.s.material.dispose(); flash = null; } }
+    // end of time: the dying network (dark, flickering; reignites as he raises his hands), walk the bridge, raise, turn, sit, hold the timelines (ropes + fibres), throne glows
+    fades.ghost.value = damp(fades.ghost.value, ss(106, 116, T) * (1 - ss(146, 158, T)), 2, dt); ghostLineFade.value = fades.ghost.value * 1.6; U.uMist.value = fades.ghost.value * (1 - ss(150, 165, T) * .7); ghosts.visible = fades.ghost.value > .01; if (ghosts.visible) { const re = ss(127, 133, T); ghostDying.value = 1 - re * .7; ghostHot.value = re * (.6 + .4 * Math.sin(T * 3)); ghosts.rotation.y = Math.sin(T * .05) * .03; ghosts.position.y = Math.sin(T * .2) * 1.5 - ss(136, 158, T) * 10; }
+    if (eot.visible) { const fz = figZ(T); const sit = ss(133, 138, T), turn = ss(131, 135, T), walking = T > 109 && T < 129 ? 1 - ss(126, 128, T) : 0, raise = ss(126, 130, T) * (1 - ss(132, 135, T)); fig.position.set(0, lerp(0, -1.05, sit), lerp(fz, -3.2, sit)); fig.rotation.y = lerp(Math.PI, 0, turn);
+      const hold = ss(136, 150, T) * (1 - ss(158, 176, T)); poseFig(FE, { walk: walking, ph: T * 5.4, sit, hold: ss(135, 140, T) * (1 - ss(162, 180, T)), raise }); capeWave(FE, T, 1 - sit); handGlow(FE, Math.max(raise, hold * .7), fades.eot.value); bridgeFade.value = fades.eot.value * (1 - ss(156, 166, T));
+      const evolve = ss(112, 134, T); FE.cloth.emissiveIntensity = evolve * .06 + ss(134, 150, T) * .12; FE.gold.emissiveIntensity = .18 + evolve * .5 + ss(134, 150, T) * .6; FE.capeM.emissiveIntensity = evolve * .05; FE.glow.material.opacity = (evolve * .3 + ss(134, 160, T) * .45) * (1 - ss(170, 205, T) * .6) * fades.eot.value; FE.glow.scale.setScalar(5 + evolve * 8 + ss(134, 160, T) * 12); FE.mats.forEach(m => m.opacity = fades.eot.value);
+      faceL.position.set(2, 8, T < 132 ? fz + 9 : 9); faceL.intensity = fades.eot.value * (T < 132 ? ss(110, 116, T) * 6 : ss(131, 140, T) * 55 * (1 - ss(170, 205, T) * .5));
+      ropeFade.value = hold * fades.eot.value; ropes.visible = fibres.visible = ropeFade.value > .003; ropes.rotation.y = fibres.rotation.y = Math.sin(T * .1) * .04; throneGlow.material.opacity = (ss(134, 150, T) * .5) * (1 - ss(165, 205, T) * .7) * fades.eot.value; throneGlow.scale.setScalar(14 + ss(134, 150, T) * 22); throneGlow2.material.opacity = ss(138, 150, T) * .4 * (1 - ss(170, 200, T)); throneGlow2.scale.setScalar(4 + ss(138, 150, T) * 6);
+      if (T > 112 && T < 134 && Math.random() < .4) emit(rnd(-18, 18), rnd(1, 14), fz + rnd(-24, 24), 0, 0, -1, .4, 1.5, 1); } else faceL.intensity = 0;
+    // tree core glows
+    if (treeG.visible) { const Tt = T - 152; const g = ss(0, 40, Tt); const D = cam.pos.distanceTo(treeRoot); heartGlow2.material.opacity = .22 * g * fades.tree.value; heartGlow2.scale.setScalar(Math.min(D * .05, 2 + 2.5 * g)); heartGlow.material.opacity = .32 * g * fades.tree.value; heartGlow.scale.setScalar(Math.min(D * .32, 10 + 24 * g)); heartHaze.material.opacity = .18 * g * fades.tree.value; heartHaze.scale.setScalar(Math.min(D * .8, 24 + 60 * g)); trunkGlows.forEach((s, i) => { const k = ss(14 + i * 8, 34 + i * 10, Tt); s.material.opacity = .3 * k * fades.tree.value; s.scale.setScalar(Math.min(D * .5, 36 + 80 * k)); }); }
+    // cursor swarm
+    for (let i = 0; i < NSW; i++) { const k = i * 3; const tx = swTarget.x + Math.sin(U.uT.value * 1.3 + sw.ph[i]) * .8, ty = swTarget.y + Math.cos(U.uT.value * 1.1 + sw.ph[i] * 1.7) * .8, tz = swTarget.z + Math.sin(U.uT.value * .9 + sw.ph[i] * .6) * .8; sw.pos[k] = damp(sw.pos[k], tx, 2 + (i % 5), dt); sw.pos[k + 1] = damp(sw.pos[k + 1], ty, 2 + (i % 5), dt); sw.pos[k + 2] = damp(sw.pos[k + 2], tz, 2 + (i % 5), dt); } swarm.geometry.attributes.position.needsUpdate = true; swarm.material.uniforms.uFade.value = damp(swarm.material.uniforms.uFade.value, cam.cinematic && !reduced ? .5 : 0, 2, dt);
+    hoverT = Math.max(0, hoverT - dt); if (!App.selected && hoverT <= 0) U.uSel.value = -1;
+    if (bloom) bloom.strength = T < 8 ? .4 : T < 100 ? .6 + hot.value * .5 : T < 134 ? .75 : .7; if (finalPass) { finalPass.uniforms.uAb.value = 1 + hot.value * 1.4 + cam.shake; finalPass.uniforms.uVig.value = T < 100 ? .55 : .7; }
+  }
+  function frame() { requestAnimationFrame(frame); if (!running) { clock.getDelta(); return; } const dt = Math.min(.05, clock.getDelta()); App.onFrame(dt); const T = App.T; U.uT.value = T;
+    fAcc += dt; fN++; if (fAcc >= 1) { fps = fN / fAcc; fAcc = 0; fN = 0; warmN++;
+      if (warmN > 2 && !dprLock) { if (fps < 45 && dprCur > 1.001) { setDpr(dprCur - .25); lowN = highN = 0; } else if (fps < 36) { highN = 0; if (++lowN >= 3) { lowN = 0; degrade(); } } else if (fps > 57) { lowN = 0; if (dprCur < dprMax() - .001 && ++highN >= 3) { highN = 0; setDpr(dprCur + .25); } } else lowN = highN = 0; } }
+    updateCam(dt, T); if (hoverQ[2]) { hoverQ[2] = 0; hoverPick(hoverQ[0], hoverQ[1]); } updateSets(dt, T); updateEnergy(dt, T); updateSparks(dt, T); if (composer) composer.render(); else renderer.render(scene, camera); }
+  function degrade() { if (tier === 'LOW') return; tier = tier === 'HIGH' ? 'MEDIUM' : 'LOW'; App.q = Object.assign({}, App.q, { bloom: tier !== 'LOW', dpr: tier === 'MEDIUM' ? 1.25 : 1 }); App.tier = tier; leafMesh.geometry.instanceCount = Math.floor(L.length * (tier === 'MEDIUM' ? .6 : .35)); dprCur = Math.min(dprCur, dprMax()); setupPost(); }
+  // precompile every material up-front so scene transitions never hitch on shader compilation
+  { const groups = [hall, loom, tlMesh, eot, treeG, ghosts]; const prev = groups.map(g => g.visible); groups.forEach(g => g.visible = true); const tc = performance.now(); try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) { try { renderer.compile(scene, camera); } catch (e2) {} } App.compileMs = performance.now() - tc; groups.forEach((g, i) => g.visible = prev[i]); }
+  App._gl = renderer.getContext();
+  document.addEventListener('visibilitychange', () => { running = !document.hidden; }); requestAnimationFrame(frame);
+  App.attach({ kind: '3d', get fps() { return fps; }, get dpr() { return dprCur; }, setDpr,
+    setSelection(sel) { if (!sel) { U.uSel.value = -1; U.uSelLeaf.value = -1; U.uDim.value = 1; cam.focus = null; return; } U.uSel.value = sel.branch.id; U.uSelLeaf.value = sel.kind === 'leaf' ? sel.id : -1; U.uDim.value = .38; cam.focus = null; },
+    focusSelected() { if (App.selected) cam.focus = App.selected; }, setCinematic(on) { cam.cinematic = on; if (!on) { cam.lookT.copy(cam.look); cam.dist = cam.pos.distanceTo(cam.look); const d = new THREE.Vector3().subVectors(cam.pos, cam.look); cam.yaw = Math.atan2(d.x, d.z); cam.pitch = Math.asin(clamp(d.y / d.length(), -1, 1)); } },
+    reset() { cam.focus = null; cam.cinematic = App.cinematic = true; $('b-mode').classList.add('on'); $('b-mode').textContent = 'Cinematic'; cam.pos.set(-40, 2, 14); cam.look.set(-60, 0, 0); for (let i = 0; i < NS; i++) sp.life[i] = 0; },
+    burst() { const B = App.T >= 150 ? TREE.branches : TL.branches, off = App.T >= 150 ? treeRoot : { x: 0, y: 0, z: 0 }; const b = B[Math.floor(Math.random() * B.length)]; sampleBranch(b, ease(clamp((App.T - b.t0) / b.dur, 0, 1)), tmp3); emit(tmp3[0] + off.x, tmp3[1] + off.y, tmp3[2] + off.z, 0, 0, 0, 5, 0, 90); cam.shake = .6; },
+    onScene(s) { if (s === 'FAILURE') {} if (s === 'TREE' || s === 'THRONE') {} },
+    _: { scene, cam, fades, renderer, camera, loom, eot, get composer() { return composer; } },
+  });
+  } catch (e) { console.error('[GP] engine failed', e); App.useFallback('engine error'); }
+})();
+</script>
+</body>
+</html>

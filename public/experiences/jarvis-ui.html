@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>JARVIS · Neural Core</title>
+<meta name="theme-color" content="#020509">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#020509;
+    --blue:#2f8cff;
+    --cyan:#5ee7ff;
+    --ice:#d9f4ff;
+    --dim:rgba(120,190,255,.45);
+    --dim2:rgba(120,190,255,.22);
+    --line:rgba(90,170,255,.18);
+    --font:'Rajdhani','Segoe UI',system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);overflow:hidden;-webkit-tap-highlight-color:transparent}
+  body{font-family:var(--font);color:var(--ice);letter-spacing:.08em;text-transform:uppercase;-webkit-font-smoothing:antialiased;user-select:none}
+  canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+  canvas#stage.hover{cursor:pointer}
+
+  /* ---- HUD ---- */
+  .hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+  .corner{position:absolute;font-size:10px;font-weight:500;line-height:1.55;letter-spacing:.22em;color:var(--dim);opacity:0;animation:fadeIn 1.2s .4s ease forwards}
+  .corner b{display:block;font-weight:600;color:rgba(170,220,255,.8);font-size:11px}
+  .corner .val{color:rgba(94,231,255,.85)}
+  .corner.tl{top:26px;left:28px}
+  .corner.tr{top:26px;right:28px;text-align:right}
+  .corner.bl{bottom:26px;left:28px}
+  .corner.br{bottom:26px;right:28px;text-align:right}
+  .corner .bar{display:inline-block;width:90px;height:2px;background:rgba(90,170,255,.15);margin-top:4px;position:relative;overflow:hidden;vertical-align:middle}
+  .corner .bar i{position:absolute;left:0;top:0;bottom:0;width:40%;background:linear-gradient(90deg,rgba(47,140,255,.6),rgba(94,231,255,.95));transition:width .6s cubic-bezier(.2,.8,.2,1)}
+  .corner.tr .bar i{left:auto;right:0}
+  .corner .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);margin-right:6px;vertical-align:middle;animation:blink 2.6s ease-in-out infinite}
+  .frame{position:absolute;width:22px;height:22px;border:1px solid rgba(94,190,255,.28)}
+  .frame.a{top:14px;left:14px;border-right:0;border-bottom:0}
+  .frame.b{top:14px;right:14px;border-left:0;border-bottom:0}
+  .frame.c{bottom:14px;left:14px;border-right:0;border-top:0}
+  .frame.d{bottom:14px;right:14px;border-left:0;border-top:0}
+  .ticks{position:absolute;left:50%;top:18px;transform:translateX(-50%);width:160px;height:6px;background:repeating-linear-gradient(90deg,rgba(90,170,255,.25) 0 1px,transparent 1px 10px);opacity:.6}
+  .ticks.bottom{top:auto;bottom:18px}
+  .sideTicks{position:absolute;top:50%;transform:translateY(-50%);width:6px;height:140px;background:repeating-linear-gradient(180deg,rgba(90,170,255,.22) 0 1px,transparent 1px 10px);opacity:.6}
+  .sideTicks.l{left:18px}.sideTicks.r{right:18px}
+
+  /* status under core */
+  #status{position:fixed;left:50%;top:34px;transform:translate(-50%,0);font-size:11px;letter-spacing:.42em;color:rgba(150,215,255,.85);text-align:center;opacity:0;transition:opacity .5s ease;pointer-events:none;z-index:6;white-space:nowrap;padding-left:.42em}
+  #status.show{opacity:1}
+  #status small{display:block;font-size:9px;letter-spacing:.3em;color:rgba(120,190,255,.45);margin-top:3px}
+
+  /* response panel */
+  #response{position:fixed;left:50%;bottom:96px;transform:translate(-50%,12px);width:min(560px,calc(100vw - 40px));padding:14px 18px 12px;border:1px solid rgba(90,170,255,.16);border-left:2px solid rgba(94,231,255,.7);background:linear-gradient(180deg,rgba(8,18,34,.55),rgba(3,8,16,.55));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .5s ease,transform .6s cubic-bezier(.2,.8,.2,1);z-index:7;text-transform:none;letter-spacing:.02em}
+  #response.show{opacity:1;transform:translate(-50%,0)}
+  #response .tag{font-size:9px;letter-spacing:.34em;text-transform:uppercase;color:rgba(94,231,255,.8);margin-bottom:6px;display:flex;justify-content:space-between}
+  #response .tag span:last-child{color:rgba(120,190,255,.4)}
+  #response .text{font-size:15px;font-weight:400;line-height:1.45;color:rgba(225,243,255,.92);min-height:1.4em}
+  #response .text::after{content:'▍';color:var(--cyan);animation:blink 1s steps(1) infinite;margin-left:1px}
+  #response.done .text::after{display:none}
+
+  /* command line */
+  #cmd{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);width:min(520px,calc(100vw - 48px));z-index:8;opacity:0;animation:fadeIn 1s 1.1s ease forwards}
+  #cmd .line{height:1px;background:linear-gradient(90deg,transparent,rgba(94,190,255,.45) 20%,rgba(94,190,255,.45) 80%,transparent)}
+  #cmd .row{display:flex;align-items:center;gap:10px;padding:9px 6px}
+  #cmd .chev{color:var(--cyan);font-size:16px;line-height:1;text-shadow:0 0 8px rgba(94,231,255,.6)}
+  #cmd input{flex:1;background:transparent;border:0;outline:0;color:var(--ice);font:400 15px/1 var(--font);letter-spacing:.12em;text-transform:none;caret-color:var(--cyan);min-width:0}
+  #cmd input::placeholder{color:rgba(120,190,255,.42);text-transform:uppercase;letter-spacing:.22em;font-size:12px}
+  #cmd .btn{width:30px;height:30px;border:1px solid rgba(90,170,255,.22);background:transparent;color:rgba(150,215,255,.7);display:grid;place-items:center;cursor:pointer;transition:all .25s;pointer-events:auto;border-radius:2px}
+  #cmd .btn:hover{border-color:rgba(94,231,255,.7);color:var(--cyan);box-shadow:0 0 12px rgba(94,231,255,.2)}
+  #cmd .btn.on{border-color:rgba(94,231,255,.9);color:var(--cyan);box-shadow:0 0 14px rgba(94,231,255,.35),inset 0 0 8px rgba(94,231,255,.15)}
+  #cmd .btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  #cmd .hint{font-size:9px;letter-spacing:.3em;color:rgba(120,190,255,.3);text-align:center;padding-top:6px}
+  #cmd .hint b{color:rgba(120,190,255,.55);font-weight:500}
+
+  /* help overlay */
+  #help{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(2,5,9,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .3s}
+  #help.show{opacity:1;pointer-events:auto}
+  #help .panel{border:1px solid rgba(90,170,255,.22);background:rgba(4,10,20,.85);padding:22px 28px;min-width:300px;position:relative}
+  #help .panel::before,#help .panel::after{content:'';position:absolute;width:14px;height:14px;border:1px solid rgba(94,231,255,.8)}
+  #help .panel::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
+  #help .panel::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+  #help h2{font-size:11px;letter-spacing:.4em;font-weight:500;color:var(--cyan);margin-bottom:14px}
+  #help table{border-collapse:collapse;font-size:12px;letter-spacing:.14em}
+  #help td{padding:5px 14px 5px 0;color:rgba(180,225,255,.8)}
+  #help td:first-child{color:var(--cyan);font-weight:600;width:78px}
+  #help kbd{font:inherit;border:1px solid rgba(94,231,255,.35);padding:1px 6px;border-radius:2px;background:rgba(94,231,255,.06)}
+  #help p{font-size:10px;letter-spacing:.24em;color:rgba(120,190,255,.45);margin-top:14px}
+
+  /* boot overlay */
+  #boot{position:fixed;inset:0;z-index:30;background:var(--bg);display:grid;place-items:center;transition:opacity 1.2s ease .2s;pointer-events:none}
+  #boot.gone{opacity:0}
+  #boot div{font-size:10px;letter-spacing:.5em;color:rgba(94,231,255,.7);animation:blink 1.2s ease-in-out infinite}
+
+  @keyframes fadeIn{to{opacity:1}}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+  @media (max-width:760px){
+    .corner{font-size:9px}
+    .corner.bl,.corner.br{display:none}
+    .corner.tl{top:18px;left:18px}.corner.tr{top:18px;right:18px}
+    .sideTicks,.ticks{display:none}
+    .corner .bar{width:60px}
+    #status{font-size:10px;top:136px}
+    #response{bottom:88px}
+    #cmd{bottom:18px}
+    #cmd .hint{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){ .corner .dot{animation:none} }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<!-- HUD -->
+<div class="hud">
+  <div class="frame a"></div><div class="frame b"></div><div class="frame c"></div><div class="frame d"></div>
+  <div class="ticks"></div><div class="ticks bottom"></div>
+  <div class="sideTicks l"></div><div class="sideTicks r"></div>
+
+  <div class="corner tl">
+    <b>JARVIS</b>
+    AI CORE · v0.9<br>
+    <span class="dot"></span><span class="val" id="hud-online">ONLINE</span>
+  </div>
+  <div class="corner tr">
+    <b>SYSTEM</b>
+    <span id="hud-state" class="val">IDLE</span><br>
+    NEURAL ACTIVITY <span id="hud-activity" class="val">12%</span><br>
+    <span class="bar"><i id="hud-activity-bar"></i></span>
+  </div>
+  <div class="corner bl">
+    <b>NEURAL NETWORK</b>
+    <span id="hud-nodes" class="val">000</span> NODES · <span id="hud-links" class="val">000</span> LINKS<br>
+    MEMORY LINK <span class="val">ACTIVE</span><br>
+    <span id="hud-fps" style="color:rgba(120,190,255,.3)">60 FPS</span>
+  </div>
+  <div class="corner br">
+    <b>PROCESSING</b>
+    <span id="hud-proc" class="val">IDLE</span><br>
+    LOAD <span id="hud-load" class="val">04%</span><br>
+    <span class="bar"><i id="hud-load-bar" style="width:4%"></i></span>
+  </div>
+</div>
+
+<div id="status"><span id="status-main">SYSTEM ONLINE</span><small id="status-sub">AWAITING INPUT</small></div>
+
+<div id="response"><div class="tag"><span>JARVIS</span><span id="resp-meta">RESPONSE</span></div><div class="text" id="resp-text"></div></div>
+
+<div id="cmd">
+  <div class="line"></div>
+  <div class="row">
+    <span class="chev">›</span>
+    <input id="cmd-input" type="text" placeholder="Ask JARVIS..." autocomplete="off" spellcheck="false" enterkeyhint="send">
+    <button class="btn" id="btn-mic" title="Listen (L)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button class="btn" id="btn-sound" title="Sound (M)"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path id="snd-wave" d="M16 9a4 4 0 0 1 0 6" style="display:none"/><path id="snd-off" d="M17 9l4 6M21 9l-4 6"/></svg></button>
+  </div>
+  <div class="line"></div>
+  <div class="hint"><b>SPACE</b> THINK · <b>S</b> SEARCH · <b>L</b> LISTEN · <b>R</b> RESET · <b>?</b> HELP</div>
+</div>
+
+<div id="help">
+  <div class="panel">
+    <h2>INTERFACE CONTROLS</h2>
+    <table>
+      <tr><td><kbd>Space</kbd></td><td>Full thinking sequence</td></tr>
+      <tr><td><kbd>S</kbd></td><td>Search mode</td></tr>
+      <tr><td><kbd>T</kbd></td><td>Thinking mode</td></tr>
+      <tr><td><kbd>L</kbd></td><td>Listening mode</td></tr>
+      <tr><td><kbd>R</kbd></td><td>Reset</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Return to idle</td></tr>
+      <tr><td><kbd>M</kbd></td><td>Toggle sound</td></tr>
+      <tr><td><kbd>/</kbd></td><td>Focus command line</td></tr>
+      <tr><td><kbd>?</kbd></td><td>Toggle this overlay</td></tr>
+    </table>
+    <p>CLICK NODE · FOCUS &nbsp;&nbsp; CLICK SPACE · RETURN</p>
+  </div>
+</div>
+
+<div id="boot"><div>INITIALIZING CORE</div></div>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   JarvisUI — cinematic neural-core visualization
+   Modules: Quality · Sprites · Camera · Network · Particles · Core ·
+            Orbitals · Search · StateManager · HUD · Voice · Audio ·
+            Commands · Input · Loop
+   Public API: window.JARVIS  { setState, think, search, processCommand,
+                                sendToJarvis, focusNode, reset, destroy }
+   ===================================================================== */
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+const randi = (n) => Math.floor(Math.random() * n);
+const pick = (arr) => arr[randi(arr.length)];
+const smooth = (t) => t * t * (3 - 2 * t);
+const damp = (cur, target, rate, dt) => cur + (target - cur) * (1 - Math.exp(-rate * dt));
+const noise1 = (x) => (Math.sin(x * 1.7 + 0.3) * 0.5 + Math.sin(x * 3.1 + 1.7) * 0.3 + Math.sin(x * 7.3 + 4.1) * 0.2);
+
+/* ------------------------------------------------------------------ */
+/*  Quality / device detection                                         */
+/* ------------------------------------------------------------------ */
+const Quality = (() => {
+  const touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+  const small = Math.min(innerWidth, innerHeight) < 620;
+  const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let tier = (small || (touch && weak)) ? 'low' : (touch || weak) ? 'mid' : 'high';
+  const presets = {
+    high: { nodes: 120, flow: 170, dust: 240, orbit: 30, ring: 96, dpr: Math.min(devicePixelRatio || 1, 2), burst: 48 },
+    mid:  { nodes: 90,  flow: 110, dust: 150, orbit: 22, ring: 72, dpr: Math.min(devicePixelRatio || 1, 1.5), burst: 36 },
+    low:  { nodes: 56,  flow: 60,  dust: 80,  orbit: 14, ring: 56, dpr: 1, burst: 24 },
+  };
+  return { get tier() { return tier; }, set tier(t) { tier = t; }, get p() { return presets[tier]; }, touch, reduced, small };
+})();
+
+/* ------------------------------------------------------------------ */
+/*  Canvas + sprites                                                   */
+/* ------------------------------------------------------------------ */
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d', { alpha: false });
+let W = 0, H = 0, DPR = 1, CX = 0, CY = 0, BASE = 1;
+
+function makeGlow(size, stops) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); const r = size / 2;
+  const grd = g.createRadialGradient(r, r, 0, r, r, r);
+  stops.forEach(s => grd.addColorStop(s[0], s[1]));
+  g.fillStyle = grd; g.fillRect(0, 0, size, size); return c;
+}
+const Sprites = {
+  glow: makeGlow(128, [[0, 'rgba(120,200,255,1)'], [0.25, 'rgba(70,160,255,.55)'], [0.6, 'rgba(40,110,255,.12)'], [1, 'rgba(20,60,200,0)']]),
+  soft: makeGlow(128, [[0, 'rgba(60,140,255,.9)'], [0.4, 'rgba(40,100,230,.25)'], [1, 'rgba(20,60,200,0)']]),
+  hot:  makeGlow(64,  [[0, 'rgba(255,255,255,1)'], [0.3, 'rgba(200,240,255,.9)'], [0.6, 'rgba(120,210,255,.35)'], [1, 'rgba(80,180,255,0)']]),
+  dot:  makeGlow(32,  [[0, 'rgba(220,245,255,1)'], [0.45, 'rgba(140,215,255,.9)'], [0.7, 'rgba(90,190,255,.25)'], [1, 'rgba(60,160,255,0)']]),
+};
+function blit(sp, x, y, size, alpha) {
+  if (alpha <= 0.003 || size < 0.5) return;
+  ctx.globalAlpha = alpha > 1 ? 1 : alpha;
+  ctx.drawImage(sp, x - size / 2, y - size / 2, size, size);
+}
+
+let bgCanvas = null;
+function buildBackground() {
+  bgCanvas = document.createElement('canvas');
+  bgCanvas.width = Math.max(2, Math.floor(W * DPR)); bgCanvas.height = Math.max(2, Math.floor(H * DPR));
+  const g = bgCanvas.getContext('2d'); g.scale(DPR, DPR);
+  g.fillStyle = '#020509'; g.fillRect(0, 0, W, H);
+  const m = Math.max(W, H);
+  let grd = g.createRadialGradient(CX, CY, 0, CX, CY, m * 0.62);
+  grd.addColorStop(0, 'rgba(14,36,72,.85)'); grd.addColorStop(0.35, 'rgba(6,18,40,.55)'); grd.addColorStop(0.7, 'rgba(3,8,18,.2)'); grd.addColorStop(1, 'rgba(2,5,9,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  grd = g.createRadialGradient(W * 0.85, H * 0.1, 0, W * 0.85, H * 0.1, m * 0.45);
+  grd.addColorStop(0, 'rgba(10,30,70,.35)'); grd.addColorStop(1, 'rgba(2,5,9,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  grd = g.createRadialGradient(W * 0.12, H * 0.9, 0, W * 0.12, H * 0.9, m * 0.4);
+  grd.addColorStop(0, 'rgba(8,24,60,.3)'); grd.addColorStop(1, 'rgba(2,5,9,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  // faint perspective-less grid, fading away from centre
+  const step = 56; g.lineWidth = 1;
+  for (let x = (CX % step); x < W; x += step) {
+    const d = Math.abs(x - CX) / (W * 0.5);
+    g.strokeStyle = `rgba(80,150,255,${(0.07 * (1 - d * 0.6)).toFixed(3)})`;
+    g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, H); g.stroke();
+  }
+  for (let y = (CY % step); y < H; y += step) {
+    const d = Math.abs(y - CY) / (H * 0.5);
+    g.strokeStyle = `rgba(80,150,255,${(0.07 * (1 - d * 0.6)).toFixed(3)})`;
+    g.beginPath(); g.moveTo(0, y + .5); g.lineTo(W, y + .5); g.stroke();
+  }
+  // grid intersections – slightly brighter dots
+  g.fillStyle = 'rgba(120,190,255,.16)';
+  for (let x = (CX % step); x < W; x += step) for (let y = (CY % step); y < H; y += step) {
+    const d = Math.hypot(x - CX, y - CY) / (m * 0.5); if (d > 1) continue;
+    g.globalAlpha = 1 - d; g.fillRect(x - .5, y - .5, 1.5, 1.5);
+  }
+  g.globalAlpha = 1;
+  // vignette
+  grd = g.createRadialGradient(CX, CY, m * 0.25, CX, CY, m * 0.75);
+  grd.addColorStop(0, 'rgba(2,5,9,0)'); grd.addColorStop(1, 'rgba(1,2,5,.85)');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+}
+
+function resize() {
+  W = innerWidth; H = innerHeight; DPR = Quality.p.dpr;
+  canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  CX = W / 2; CY = H / 2 - (H < 700 ? 10 : 22);
+  BASE = Math.min(W, H) / 820 * (W < 760 ? 1.22 : 1);
+  buildBackground();
+}
+
+/* ------------------------------------------------------------------ */
+/*  Camera                                                             */
+/* ------------------------------------------------------------------ */
+const Camera = {
+  yaw: 0, pitch: 0.18, roll: 0,
+  zoom: 1, zoomT: 1,
+  fov: 1000, fovT: 1000,
+  look: { x: 0, y: 0, z: 0 }, lookT: { x: 0, y: 0, z: 0 },
+  mouseX: 0, mouseY: 0, mx: 0, my: 0,
+  focus: 0, focusT: 0,
+  focusPt: null,
+  t: 0, shake: 0,
+  // working
+  cy: 1, sy: 0, cp: 1, sp: 0, cr: 1, sr: 0, ox: 0, oy: 0, scale: 1,
+  update(dt) {
+    this.t += dt;
+    this.mx = damp(this.mx, this.mouseX, 3, dt); this.my = damp(this.my, this.mouseY, 3, dt);
+    this.zoom = damp(this.zoom, this.zoomT, 2.2, dt);
+    this.fov = damp(this.fov, this.fovT, 2.2, dt);
+    this.focus = damp(this.focus, this.focusT, 2.5, dt);
+    this.look.x = damp(this.look.x, this.lookT.x, 2.4, dt);
+    this.look.y = damp(this.look.y, this.lookT.y, 2.4, dt);
+    this.look.z = damp(this.look.z, this.lookT.z, 2.4, dt);
+    this.shake = damp(this.shake, 0, 3, dt);
+    const drift = Quality.reduced ? 0 : 1;
+    this.yaw = this.t * 0.045 * drift + this.mx * 0.22 + Math.sin(this.t * 0.13) * 0.05 * drift;
+    this.pitch = 0.2 + this.my * 0.16 + Math.sin(this.t * 0.09) * 0.04 * drift;
+    this.roll = this.mx * -0.02 + Math.sin(this.t * 0.07) * 0.01 * drift;
+    this.cy = Math.cos(this.yaw); this.sy = Math.sin(this.yaw);
+    this.cp = Math.cos(this.pitch); this.sp = Math.sin(this.pitch);
+    this.cr = Math.cos(this.roll); this.sr = Math.sin(this.roll);
+    const sh = this.shake * 4;
+    this.ox = CX + (sh ? (Math.random() - 0.5) * sh : 0);
+    this.oy = CY + (sh ? (Math.random() - 0.5) * sh : 0);
+    this.scale = this.zoom * BASE;
+  },
+  // project world point -> screen. returns into out {x,y,s,z,a}
+  project(px, py, pz, out) {
+    let x = px - this.look.x, y = py - this.look.y, z = pz - this.look.z;
+    let x1 = x * this.cy + z * this.sy, z1 = -x * this.sy + z * this.cy;
+    let y2 = y * this.cp - z1 * this.sp, z2 = y * this.sp + z1 * this.cp;
+    let xr = x1 * this.cr - y2 * this.sr, yr = x1 * this.sr + y2 * this.cr;
+    const f = this.fov, zc = z2 < -f * 0.82 ? -f * 0.82 : z2;
+    const d = f / (f + zc);
+    const s = d * this.scale;
+    out.x = this.ox + xr * s; out.y = this.oy + yr * s; out.s = s; out.z = z2;
+    // depth alpha: far fade + near-clip fade
+    let a = clamp(1.15 - (z2 + 200) / 900, 0.18, 1);
+    if (z2 < -f * 0.45) a *= clamp((z2 + f * 0.82) / (f * 0.37), 0, 1);
+    out.a = a;
+    return out;
+  },
+  focusOn(pt, zoom = 2.1) {
+    this.lookT.x = pt.x; this.lookT.y = pt.y; this.lookT.z = pt.z;
+    this.zoomT = zoom * (W < 760 ? 0.8 : 1); this.fovT = 560; this.focusT = 1; this.focusPt = pt;
+  },
+  release() {
+    this.lookT.x = 0; this.lookT.y = 0; this.lookT.z = 0;
+    this.zoomT = 1; this.fovT = 1000; this.focusT = 0; this.focusPt = null;
+  },
+};
+
+/* ------------------------------------------------------------------ */
+/*  Neural network                                                     */
+/* ------------------------------------------------------------------ */
+const CLUSTERS = ['MEMORY', 'LANGUAGE', 'VISION', 'SYSTEMS', 'NETWORK', 'SENSORS', 'PLANNING', 'CONTEXT'];
+const Network = {
+  nodes: [], edges: [], coreLinks: [], adj: [], edgeMap: new Map(),
+  hovered: null, churnT: 0,
+  build() {
+    const P = Quality.p; this.nodes = []; this.edges = []; this.edgeMap.clear();
+    const N = P.nodes;
+    // node 0 = core
+    this.nodes.push({ id: 0, x: 0, y: 0, z: 0, r: 0, cluster: -1, act: 0, hi: 0, pulse: 0, px: 0, py: 0, ps: 1, pz: 0, pa: 1, core: true, deg: 0 });
+    // cluster centres on a shell
+    const centres = [];
+    const nc = Math.min(CLUSTERS.length, N < 70 ? 6 : 8);
+    for (let i = 0; i < nc; i++) {
+      const phi = Math.acos(1 - 2 * (i + 0.5) / nc), th = i * 2.399963 + rand(0.4);
+      const R = rand(250, 330);
+      centres.push({ x: R * Math.sin(phi) * Math.cos(th), y: R * Math.cos(phi) * 0.78, z: R * Math.sin(phi) * Math.sin(th) });
+    }
+    for (let i = 1; i < N; i++) {
+      let x, y, z, cl;
+      if (Math.random() < 0.72) { // clustered
+        cl = randi(nc); const c = centres[cl]; const sp = rand(55, 150);
+        const u = rand(TAU), v = Math.acos(rand(-1, 1));
+        x = c.x + sp * Math.sin(v) * Math.cos(u); y = c.y + sp * Math.sin(v) * Math.sin(u) * 0.8; z = c.z + sp * Math.cos(v);
+      } else { // scattered shell
+        const u = rand(TAU), v = Math.acos(rand(-1, 1)), R = rand(150, 430);
+        x = R * Math.sin(v) * Math.cos(u); y = R * Math.sin(v) * Math.sin(u) * 0.75; z = R * Math.cos(v); cl = randi(nc);
+      }
+      const d = Math.hypot(x, y, z); if (d < 140) { const k = 140 / d; x *= k; y *= k; z *= k; }
+      this.nodes.push({ id: i, x, y, z, r: rand(1.4, 3.4) * (Math.random() < 0.12 ? 1.8 : 1), cluster: cl, act: 0, hi: 0, pulse: rand(TAU), px: 0, py: 0, ps: 1, pz: 0, pa: 1, core: false, deg: 0, dist: d, label: CLUSTERS[cl] });
+    }
+    // edges: k nearest (k 2-3) + some long range
+    const nodes = this.nodes;
+    for (let i = 1; i < nodes.length; i++) {
+      const a = nodes[i]; const cand = [];
+      for (let j = 1; j < nodes.length; j++) { if (i === j) continue; const b = nodes[j]; cand.push({ j, d: (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2 }); }
+      cand.sort((p, q) => p.d - q.d);
+      const k = 2 + (Math.random() < 0.5 ? 1 : 0);
+      for (let n = 0; n < k && n < cand.length; n++) if (cand[n].d < 200 * 200) this.addEdge(i, cand[n].j, 1);
+      if (Math.random() < 0.12) this.addEdge(i, cand[Math.min(cand.length - 1, 6 + randi(8))].j, 0.5);
+      if (a.dist < 215 && Math.random() < 0.8) this.addEdge(0, i, 0.9);
+    }
+    // guarantee every node reaches the core
+    this.rebuildAdj();
+    const seen = this.bfsFrom(0);
+    for (let i = 1; i < nodes.length; i++) if (seen[i] === undefined) {
+      let best = -1, bd = 1e12; for (let j = 1; j < nodes.length; j++) { if (seen[j] === undefined || j === i) continue; const b = nodes[j]; const d = (nodes[i].x - b.x) ** 2 + (nodes[i].y - b.y) ** 2 + (nodes[i].z - b.z) ** 2; if (d < bd) { bd = d; best = j; } }
+      if (best > 0) { this.addEdge(i, best, 0.8); this.rebuildAdj(); const s2 = this.bfsFrom(0); for (const k2 in s2) seen[k2] = s2[k2]; }
+    }
+    this.rebuildAdj();
+  },
+  key(a, b) { return a < b ? a * 4096 + b : b * 4096 + a; },
+  addEdge(a, b, strength, fadeIn) {
+    if (a === b) return null; const k = this.key(a, b); if (this.edgeMap.has(k)) return null;
+    const na = this.nodes[a], nb = this.nodes[b];
+    const e = { a, b, strength, alpha: fadeIn ? 0 : 1, target: 1, act: 0, life: rand(12, 40), len: Math.hypot(na.x - nb.x, na.y - nb.y, na.z - nb.z), core: a === 0 || b === 0, dying: false };
+    this.edges.push(e); this.edgeMap.set(k, e); return e;
+  },
+  rebuildAdj() {
+    this.adj = this.nodes.map(() => []);
+    for (const e of this.edges) { if (e.dying) continue; this.adj[e.a].push(e); this.adj[e.b].push(e); }
+    for (const n of this.nodes) n.deg = this.adj[n.id].length;
+  },
+  bfsFrom(start) {
+    const prev = {}; prev[start] = null; const q = [start];
+    while (q.length) { const u = q.shift(); for (const e of this.adj[u]) { const v = e.a === u ? e.b : e.a; if (prev[v] === undefined) { prev[v] = { n: u, e }; q.push(v); } } }
+    return prev;
+  },
+  pathTo(target) { // list of edges from core to target
+    const prev = this.bfsFrom(0); if (prev[target] === undefined) return null;
+    const path = []; let cur = target; while (prev[cur]) { path.push({ e: prev[cur].e, from: prev[cur].n, to: cur }); cur = prev[cur].n; }
+    return path.reverse();
+  },
+  neighbors(id) { return this.adj[id].map(e => e.a === id ? e.b : e.a); },
+  update(dt, activity) {
+    const t = Camera.t;
+    for (let i = 1; i < this.nodes.length; i++) { const n = this.nodes[i]; n.act = damp(n.act, 0, 1.6, dt); n.hi = damp(n.hi, n.hiT || 0, 6, dt); }
+    for (const e of this.edges) {
+      e.act = damp(e.act, 0, 2.2, dt);
+      e.alpha = damp(e.alpha, e.dying ? 0 : e.target, 1.5, dt);
+      e.life -= dt * (0.6 + activity * 1.4);
+      if (e.life <= 0 && !e.dying && !e.core && Math.random() < 0.5) e.dying = true;
+    }
+    // remove fully faded dying edges & spawn replacements
+    for (let i = this.edges.length - 1; i >= 0; i--) {
+      const e = this.edges[i];
+      if (e.dying && e.alpha < 0.02) {
+        this.edges.splice(i, 1); this.edgeMap.delete(this.key(e.a, e.b));
+        // new random nearby edge
+        for (let tries = 0; tries < 8; tries++) {
+          const a = 1 + randi(this.nodes.length - 1); const na = this.nodes[a];
+          let best = -1, bd = 1e12;
+          for (let k = 0; k < 12; k++) { const b = 1 + randi(this.nodes.length - 1); if (b === a || this.edgeMap.has(this.key(a, b))) continue; const nb = this.nodes[b]; const d = (na.x - nb.x) ** 2 + (na.y - nb.y) ** 2 + (na.z - nb.z) ** 2; if (d < bd) { bd = d; best = b; } }
+          if (best > 0 && bd < 260 * 260) { this.addEdge(a, best, rand(0.5, 1), true); break; }
+        }
+        this.rebuildAdj();
+      } else if (e.life <= 0 && !e.dying) e.life = rand(10, 30);
+    }
+  },
+  projectAll() {
+    for (const n of this.nodes) { const o = Camera.project(n.x, n.y, n.z, n._p || (n._p = {})); n.px = o.x; n.py = o.y; n.ps = o.s; n.pz = o.z; n.pa = o.a; }
+  },
+  focusFalloff(n) {
+    const fp = Camera.focusPt; if (!fp || Camera.focus < 0.01) return 1;
+    const d = Math.hypot(n.x - fp.x, n.y - fp.y, n.z - fp.z);
+    const f = clamp(1.15 - (d - 110) / 330, 0.18, 1);
+    return lerp(1, f, Camera.focus);
+  },
+  draw(activity, energy) {
+    const nodes = this.nodes; const focus = Camera.focus;
+    // --- edges
+    ctx.lineCap = 'round';
+    for (const e of this.edges) {
+      const a = nodes[e.a], b = nodes[e.b];
+      const depth = Math.min(a.pa, b.pa);
+      const near = (a.pz + b.pz) * 0.5;
+      let al = e.alpha * depth * e.strength * (0.13 + activity * 0.12 + e.act * 0.6);
+      // DOF
+      al *= (this.focusFalloff(a) + this.focusFalloff(b)) * 0.5;
+      if (e.core) al *= 0.7 + energy * 0.5;
+      if (al < 0.01) continue;
+      const w = (0.6 + e.act * 1.4) * (near < -200 ? 1.4 : 1);
+      ctx.globalAlpha = Math.min(1, al);
+      ctx.strokeStyle = e.act > 0.35 ? '#8fe6ff' : (e.core ? '#4aa8ff' : '#3f8fe6');
+      ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(a.px, a.py); ctx.lineTo(b.px, b.py); ctx.stroke();
+    }
+    // --- nodes
+    for (let i = 1; i < nodes.length; i++) {
+      const n = nodes[i];
+      const fo = this.focusFalloff(n);
+      const pulse = 0.75 + 0.25 * Math.sin(Camera.t * 1.3 + n.pulse);
+      const base = n.pa * fo;
+      const size = Math.min(n.r * n.ps * (1 + n.act * 1.6 + n.hi * 1.2) * 2.2, 10 + n.act * 4 + n.hi * 3);
+      const glow = n.act + n.hi;
+      // defocused nodes: bigger soft blob, dimmer
+      const dof = (1 - fo) * focus;
+      if (dof > 0.3) { blit(Sprites.soft, n.px, n.py, Math.min(size * 6, 48), base * 0.45 * pulse); continue; }
+      if (glow > 0.02 || n.pz < -150) blit(Sprites.glow, n.px, n.py, Math.min(size * (5 + glow * 5), 70 + glow * 50), base * (0.25 + glow * 0.7) * pulse);
+      blit(Sprites.dot, n.px, n.py, size * 1.15, base * (0.55 + 0.45 * pulse) * (0.75 + activity * 0.25 + glow));
+      if (n.hi > 0.05) { // hover / highlight ring
+        ctx.globalAlpha = base * n.hi * 0.8; ctx.strokeStyle = '#9eefff'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(n.px, n.py, size * 1.3 + 6, 0, TAU); ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+  },
+  drawLabel(n, text, alpha) {
+    if (alpha < 0.02) return;
+    const s = Math.max(10, Math.min(12, 11 * Math.sqrt(n.ps)));
+    ctx.font = `500 ${s}px Rajdhani, 'Segoe UI', sans-serif`;
+    ctx.globalAlpha = alpha; ctx.fillStyle = 'rgba(190,235,255,.95)'; ctx.textBaseline = 'middle';
+    const off = 16 + n.r * Math.min(n.ps, 3) + (n === Search.target ? 40 : 0);
+    ctx.fillText(text, n.px + off, n.py - 8);
+    ctx.strokeStyle = 'rgba(120,210,255,.6)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(n.px + off - 6, n.py - 2); ctx.lineTo(n.px + off + ctx.measureText(text).width, n.py - 2); ctx.stroke();
+  },
+  pickAt(x, y, radius = 18) {
+    let best = null, bd = radius * radius;
+    for (let i = 1; i < this.nodes.length; i++) {
+      const n = this.nodes[i]; if (n.pa < 0.3 || this.focusFalloff(n) < 0.3) continue;
+      const d = (n.px - x) ** 2 + (n.py - y) ** 2; if (d < bd) { bd = d; best = n; }
+    }
+    return best;
+  },
+};
+
+/* ------------------------------------------------------------------ */
+/*  Particle systems                                                   */
+/* ------------------------------------------------------------------ */
+const Particles = {
+  flow: [], dust: [], orbit: [], burst: [], seek: [], pulses: [], waves: [], rings: [],
+  flowAcc: 0, _p: {}, _q: {},
+  init() {
+    const P = Quality.p;
+    this.dust = []; for (let i = 0; i < P.dust; i++) this.dust.push(this.newDust(true));
+    this.orbit = []; for (let i = 0; i < P.orbit; i++) this.orbit.push({ a: rand(TAU), inc: rand(TAU), tilt: rand(-0.9, 0.9), r: rand(52, 96), sp: rand(0.5, 1.6) * (Math.random() < 0.5 ? 1 : -1), s: rand(1, 2.2), ph: rand(TAU) });
+    this.flow = []; this.burst = []; this.seek = []; this.pulses = []; this.waves = []; this.rings = [];
+  },
+  newDust(init) {
+    const R = rand(300, 900), u = rand(TAU), v = Math.acos(rand(-1, 1));
+    return { x: R * Math.sin(v) * Math.cos(u), y: R * Math.sin(v) * Math.sin(u) * 0.8, z: R * Math.cos(v), vx: rand(-4, 4), vy: rand(-3, 3), vz: rand(-4, 4), s: rand(0.6, 1.8), a: rand(0.15, 0.6), ph: rand(TAU), life: init ? rand(20) : 0, max: rand(14, 26) };
+  },
+  spawnFlow(edge, opts = {}) {
+    if (!edge) return;
+    const toCore = edge.core && Math.random() < 0.7;
+    const dir = opts.dir !== undefined ? opts.dir : (edge.core ? (toCore ? (edge.a === 0 ? -1 : 1) : (edge.a === 0 ? 1 : -1)) : (Math.random() < 0.5 ? 1 : -1));
+    this.flow.push({ e: edge, t: dir > 0 ? 0 : 1, dir, sp: rand(0.22, 0.55) * (opts.speed || 1), trail: rand(0.07, 0.16), s: rand(1.2, 2.4), a: rand(0.5, 1), bright: !!opts.bright });
+  },
+  burstFromCore(n, speed = 1) {
+    for (let i = 0; i < n; i++) {
+      const u = rand(TAU), v = Math.acos(rand(-1, 1)), sp = rand(120, 360) * speed;
+      this.burst.push({ x: 0, y: 0, z: 0, vx: sp * Math.sin(v) * Math.cos(u), vy: sp * Math.sin(v) * Math.sin(u) * 0.8, vz: sp * Math.cos(v), life: 0, max: rand(0.7, 1.5), s: rand(1.2, 2.6) });
+    }
+  },
+  seekTo(node, n) {
+    for (let i = 0; i < n; i++) {
+      const u = rand(TAU), v = Math.acos(rand(-1, 1)), R = rand(80, 190);
+      this.seek.push({ x: node.x + R * Math.sin(v) * Math.cos(u), y: node.y + R * Math.sin(v) * Math.sin(u), z: node.z + R * Math.cos(v), vx: 0, vy: 0, vz: 0, tgt: node, life: 0, s: rand(1, 2.2), delay: rand(0.5) });
+    }
+  },
+  wave(center, maxR, dur, opts = {}) { this.waves.push({ c: center, r: 0, maxR, dur, t: 0, tilt: opts.tilt || 0, w: opts.width || 1.4, bright: opts.bright || 0.5 }); },
+  ring(node, dur) { this.rings.push({ n: node, t: 0, dur }); },
+  chain(path, opts = {}) { if (!path || !path.length) return null; const c = { path, i: 0, t: 0, sp: opts.speed || 2.2, delay: opts.delay || 0, decoy: !!opts.decoy, onArrive: opts.onArrive, done: false, trail: [] }; this.pulses.push(c); return c; },
+
+  update(dt, S) {
+    const act = S.activity, P = Quality.p;
+    // ---- flow spawn
+    const edges = Network.edges; const maxFlow = Math.floor(P.flow * (0.35 + act * 0.65));
+    this.flowAcc += dt * (6 + act * 70) * (S.flowBoost || 1);
+    while (this.flowAcc > 1) { this.flowAcc -= 1; if (this.flow.length < maxFlow && edges.length) { const e = S.localEdges && S.localEdges.length && Math.random() < 0.6 ? pick(S.localEdges) : pick(edges); if (e.alpha > 0.3) this.spawnFlow(e, { speed: 1 + act * 1.3 }); } }
+    for (let i = this.flow.length - 1; i >= 0; i--) {
+      const f = this.flow[i]; f.t += f.dir * f.sp * dt * (1 + act * 0.8) * (1 + S.speedBoost);
+      if (f.t < -f.trail || f.t > 1 + f.trail || f.e.dying) { this.flow[i] = this.flow[this.flow.length - 1]; this.flow.pop(); }
+      else if (f.t > 0.98 && f.dir > 0 && !f.hit) { f.hit = true; const n = Network.nodes[f.e.b]; if (n && !n.core) n.act = Math.min(1, n.act + 0.25); }
+      else if (f.t < 0.02 && f.dir < 0 && !f.hit) { f.hit = true; const n = Network.nodes[f.e.a]; if (n && !n.core) n.act = Math.min(1, n.act + 0.25); }
+    }
+    // ---- dust
+    for (let i = 0; i < this.dust.length; i++) { const d = this.dust[i]; d.life += dt; if (d.life > d.max) this.dust[i] = this.newDust(false); d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; }
+    // ---- orbit
+    for (const o of this.orbit) o.a += o.sp * dt * (0.6 + S.energy * 1.2);
+    // ---- burst
+    for (let i = this.burst.length - 1; i >= 0; i--) { const b = this.burst[i]; b.life += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vx *= (1 - dt * 1.8); b.vy *= (1 - dt * 1.8); b.vz *= (1 - dt * 1.8); if (b.life > b.max) { this.burst[i] = this.burst[this.burst.length - 1]; this.burst.pop(); } }
+    // ---- seekers
+    for (let i = this.seek.length - 1; i >= 0; i--) {
+      const s = this.seek[i]; s.life += dt; if (s.life < s.delay) continue;
+      const dx = s.tgt.x - s.x, dy = s.tgt.y - s.y, dz = s.tgt.z - s.z, d = Math.hypot(dx, dy, dz) || 1;
+      const acc = 900; s.vx += dx / d * acc * dt; s.vy += dy / d * acc * dt; s.vz += dz / d * acc * dt;
+      s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+      if (d < 10 || s.life > 3) { this.seek[i] = this.seek[this.seek.length - 1]; this.seek.pop(); s.tgt.act = 1; }
+    }
+    // ---- pulses (search chains)
+    for (let i = this.pulses.length - 1; i >= 0; i--) {
+      const c = this.pulses[i];
+      if (c.delay > 0) { c.delay -= dt; continue; }
+      const seg = c.path[c.i]; if (!seg) { c.done = true; }
+      else {
+        c.t += dt * c.sp / Math.max(0.35, seg.e.len / 130);
+        seg.e.act = Math.max(seg.e.act, c.decoy ? 0.45 : 1);
+        if (c.t >= 1) { c.t = 0; c.i++; const n = Network.nodes[seg.to]; n.act = Math.max(n.act, c.decoy ? 0.5 : 1); if (c.i >= c.path.length) { c.done = true; if (c.onArrive) c.onArrive(); } }
+      }
+      if (c.done) { this.pulses[i] = this.pulses[this.pulses.length - 1]; this.pulses.pop(); }
+    }
+    // ---- waves / rings
+    for (let i = this.waves.length - 1; i >= 0; i--) { const w = this.waves[i]; w.t += dt; if (w.t > w.dur) { this.waves.splice(i, 1); continue; } w.r = smooth(w.t / w.dur) * w.maxR; }
+    for (let i = this.rings.length - 1; i >= 0; i--) { const r = this.rings[i]; r.t += dt; if (r.t > r.dur) this.rings.splice(i, 1); }
+  },
+
+  drawDust(S) {
+    const p = this._p;
+    for (const d of this.dust) {
+      Camera.project(d.x, d.y, d.z, p); if (p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) continue;
+      const fade = Math.min(1, d.life / 2, (d.max - d.life) / 2);
+      const tw = 0.7 + 0.3 * Math.sin(Camera.t * 2 + d.ph);
+      blit(Sprites.dot, p.x, p.y, d.s * p.s * 2.2, d.a * p.a * fade * tw * (0.5 + S.activity * 0.3) * (1 - Camera.focus * 0.6));
+    }
+  },
+  drawFlow(S) {
+    const nodes = Network.nodes, p = this._p, q = this._q;
+    ctx.lineCap = 'round';
+    for (const f of this.flow) {
+      const a = nodes[f.e.a], b = nodes[f.e.b];
+      const t = clamp(f.t, 0, 1), t2 = clamp(f.t - f.dir * f.trail, 0, 1);
+      Camera.project(lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.z, b.z, t), p);
+      Camera.project(lerp(a.x, b.x, t2), lerp(a.y, b.y, t2), lerp(a.z, b.z, t2), q);
+      const fo = (Network.focusFalloff(a) + Network.focusFalloff(b)) * 0.5;
+      const al = f.a * p.a * fo * f.e.alpha;
+      if (al < 0.02) continue;
+      const mx = (p.x + q.x) * 0.5, my = (p.y + q.y) * 0.5;
+      ctx.lineWidth = f.s * 0.5 * Math.min(2, p.s);
+      ctx.globalAlpha = al * 0.25; ctx.strokeStyle = '#57b8ff';
+      ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(mx, my); ctx.stroke();
+      ctx.globalAlpha = al * 0.7; ctx.strokeStyle = f.bright ? '#d6f6ff' : '#8fdcff';
+      ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(p.x, p.y); ctx.stroke();
+      blit(f.bright ? Sprites.hot : Sprites.dot, p.x, p.y, f.s * p.s * 3.2, al);
+    }
+  },
+  drawOrbit(S) {
+    const p = this._p;
+    for (const o of this.orbit) {
+      const ca = Math.cos(o.a), sa = Math.sin(o.a);
+      // orbit in a plane tilted by o.tilt and rotated by o.inc
+      let x = o.r * ca, y = o.r * sa * Math.sin(o.tilt), z = o.r * sa * Math.cos(o.tilt);
+      const ci = Math.cos(o.inc), si = Math.sin(o.inc); const x2 = x * ci - z * si, z2 = x * si + z * ci;
+      Camera.project(x2, y, z2, p);
+      const tw = 0.6 + 0.4 * Math.sin(Camera.t * 3 + o.ph);
+      blit(Sprites.dot, p.x, p.y, o.s * p.s * 2.4, p.a * tw * (0.5 + S.energy * 0.6));
+    }
+  },
+  drawBurst() {
+    const p = this._p;
+    for (const b of this.burst) { Camera.project(b.x, b.y, b.z, p); const f = 1 - b.life / b.max; blit(Sprites.hot, p.x, p.y, b.s * p.s * 3 * (0.5 + f), p.a * f * 0.9); }
+  },
+  drawSeek() {
+    const p = this._p, q = this._q;
+    for (const s of this.seek) {
+      if (s.life < s.delay) continue;
+      Camera.project(s.x, s.y, s.z, p); Camera.project(s.x - s.vx * 0.05, s.y - s.vy * 0.05, s.z - s.vz * 0.05, q);
+      ctx.globalAlpha = 0.6 * p.a; ctx.strokeStyle = '#bfefff'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      blit(Sprites.hot, p.x, p.y, Math.min(s.s * p.s * 3, 12), p.a);
+    }
+  },
+  drawPulses() {
+    const nodes = Network.nodes, p = this._p, q = this._q;
+    for (const c of this.pulses) {
+      if (c.delay > 0) continue; const seg = c.path[c.i]; if (!seg) continue;
+      const a = nodes[seg.from], b = nodes[seg.to]; const t = c.t, t2 = clamp(t - 0.35, 0, 1);
+      Camera.project(lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.z, b.z, t), p);
+      Camera.project(lerp(a.x, b.x, t2), lerp(a.y, b.y, t2), lerp(a.z, b.z, t2), q);
+      ctx.lineCap = 'round'; ctx.lineWidth = c.decoy ? 1.4 : 2.4; ctx.globalAlpha = p.a * (c.decoy ? 0.45 : 0.9);
+      const g = ctx.createLinearGradient(q.x, q.y, p.x, p.y); g.addColorStop(0, 'rgba(120,210,255,0)'); g.addColorStop(1, c.decoy ? 'rgba(140,220,255,.9)' : 'rgba(235,250,255,1)');
+      ctx.strokeStyle = g; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      blit(Sprites.hot, p.x, p.y, (c.decoy ? 7 : 12) * p.s, p.a * (c.decoy ? 0.6 : 1));
+      blit(Sprites.glow, p.x, p.y, (c.decoy ? 16 : 34) * p.s, p.a * (c.decoy ? 0.3 : 0.55));
+    }
+  },
+  drawWaves() {
+    const p = this._p; const P = Quality.p;
+    for (const w of this.waves) {
+      const k = w.t / w.dur, al = (1 - k) * (1 - k) * w.bright;
+      if (al < 0.01) continue;
+      const n = Math.max(24, P.ring >> 1); ctx.lineWidth = w.w; ctx.strokeStyle = '#7fd8ff';
+      const ct = Math.cos(w.tilt), st = Math.sin(w.tilt);
+      ctx.beginPath();
+      for (let i = 0; i <= n; i++) { const a = i / n * TAU; const x = w.c.x + w.r * Math.cos(a), yy = w.r * Math.sin(a); Camera.project(x, w.c.y + yy * st, w.c.z + yy * ct, p); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
+      ctx.globalAlpha = al; ctx.stroke();
+    }
+  },
+  drawRings() { // lock-on reticle at node
+    const ft = Camera.focusPt; if (ft && Camera.focus > 0.02 && ft.px !== undefined) { blit(Sprites.soft, ft.px, ft.py, 520 * Math.min(1, BASE * 1.2), Camera.focus * 0.35); blit(Sprites.glow, ft.px, ft.py, 140, Camera.focus * 0.35 * (0.8 + 0.2 * Math.sin(Camera.t * 3))); }
+    for (const r of this.rings) {
+      const n = r.n; const k = r.t / r.dur; const ain = smooth(clamp(r.t / 0.4, 0, 1)), aout = smooth(clamp((r.dur - r.t) / 0.5, 0, 1));
+      const al = ain * aout * n.pa; if (al < 0.02) continue;
+      const R = (24 + 10 * (1 - ain)) * Math.min(1.25, Math.max(0.7, n.ps));
+      ctx.globalAlpha = al; ctx.strokeStyle = '#a8efff'; ctx.lineWidth = 1.2;
+      const rot = Camera.t * 1.2;
+      for (let i = 0; i < 4; i++) { const a0 = rot + i * Math.PI / 2; ctx.beginPath(); ctx.arc(n.px, n.py, R, a0, a0 + 0.55); ctx.stroke(); }
+      ctx.globalAlpha = al * 0.6; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.arc(n.px, n.py, R * 1.5, -rot * 0.6, -rot * 0.6 + 1.2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(n.px, n.py, R * 1.5, -rot * 0.6 + Math.PI, -rot * 0.6 + Math.PI + 1.2); ctx.stroke();
+      // crosshair ticks
+      ctx.globalAlpha = al * 0.9; ctx.lineWidth = 1;
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; ctx.beginPath(); ctx.moveTo(n.px + Math.cos(a) * (R * 0.55), n.py + Math.sin(a) * (R * 0.55)); ctx.lineTo(n.px + Math.cos(a) * (R * 0.8), n.py + Math.sin(a) * (R * 0.8)); ctx.stroke(); }
+      blit(Sprites.glow, n.px, n.py, R * 3.2, al * 0.5 * (0.7 + 0.3 * Math.sin(Camera.t * 6)));
+      const label = `NODE ${String(n.id).padStart(3, '0')} · ${n.label}`;
+      Network.drawLabel(n, label, al * (k > 0.1 ? 1 : k * 10));
+    }
+  },
+};
+
+/* ------------------------------------------------------------------ */
+/*  Energy core                                                        */
+/* ------------------------------------------------------------------ */
+const Core = {
+  R: 58, filaments: [], _p: {},
+  init() { this.filaments = []; for (let i = 0; i < 7; i++) this.filaments.push({ r: rand(0.35, 0.95), a: rand(TAU), len: rand(0.5, 1.8), sp: rand(-2.2, 2.2), ph: rand(TAU) }); },
+  draw(S) {
+    const p = Camera.project(0, 0, 0, this._p);
+    const t = Camera.t, E = S.energy; // 0..1+
+    const R = this.R * p.s * (1 + S.coreScale);
+    const x = p.x, y = p.y;
+    const breathe = 1 + 0.03 * Math.sin(t * 1.1) + 0.015 * Math.sin(t * 2.7);
+    const amp = S.listenAmp || 0;
+    // --- haze & glows (additive)
+    ctx.globalCompositeOperation = 'lighter';
+    blit(Sprites.soft, x, y, Math.min(R * 9 * breathe, Math.max(W, H) * 0.9), (0.2 + E * 0.22) * (1 - Camera.focus * 0.35));
+    blit(Sprites.glow, x, y, R * 3.6 * breathe, 0.35 + E * 0.35 + amp * 0.3);
+    blit(Sprites.glow, x, y, R * 1.9, 0.5 + E * 0.4);
+    // --- distortion ring
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#8fe0ff'; ctx.globalAlpha = 0.55 + E * 0.3;
+    ctx.beginPath();
+    const n = 72;
+    for (let i = 0; i <= n; i++) { const a = i / n * TAU; const rr = R * (1 + 0.028 * noise1(a * 2 + t * 1.4) * (1 + E * 0.9 + amp * 2.5)) * breathe; i ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    ctx.stroke();
+    // --- filaments inside core
+    for (const f of this.filaments) {
+      const rr = R * f.r * (0.9 + 0.1 * Math.sin(t * 2 + f.ph)); const a0 = f.a + t * f.sp;
+      ctx.globalAlpha = (0.25 + 0.3 * Math.abs(Math.sin(t * 1.7 + f.ph))) * (0.6 + E);
+      ctx.strokeStyle = '#bff0ff'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(x, y, rr, a0, a0 + f.len * (0.7 + E * 0.6)); ctx.stroke();
+    }
+    // --- concentric rings w/ arcs
+    const rings = [
+      { r: 1.32, sp: 0.35, dash: [R * 0.22, R * 0.14], w: 1, al: 0.45, arc: { sp: 0.9, len: 1.1, w: 2.2 } },
+      { r: 1.62, sp: -0.22, dash: null, w: 0.8, al: 0.35, ticks: 60, arc: { sp: -0.55, len: 0.7, w: 1.6 } },
+      { r: 1.98, sp: 0.14, dash: [R * 0.9, R * 0.35], w: 1, al: 0.3, arc: { sp: 0.32, len: 2.0, w: 1.2 } },
+    ];
+    for (const rg of rings) {
+      const rr = R * rg.r * breathe; const rot = t * rg.sp;
+      ctx.globalAlpha = rg.al * (0.8 + E * 0.6); ctx.strokeStyle = '#5fb8ff'; ctx.lineWidth = rg.w;
+      if (rg.dash) ctx.setLineDash(rg.dash); ctx.lineDashOffset = -rot * rr;
+      ctx.beginPath(); ctx.arc(x, y, rr, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      if (rg.ticks) { ctx.beginPath(); for (let i = 0; i < rg.ticks; i++) { const a = rot + i / rg.ticks * TAU; const l = i % 5 === 0 ? 5 : 2.5; ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); ctx.lineTo(x + Math.cos(a) * (rr + l * p.s), y + Math.sin(a) * (rr + l * p.s)); } ctx.stroke(); }
+      const a0 = t * rg.arc.sp * 2 + rg.r; ctx.globalAlpha = (0.55 + E * 0.45) * 0.9; ctx.strokeStyle = '#a9ecff'; ctx.lineWidth = rg.arc.w;
+      ctx.beginPath(); ctx.arc(x, y, rr, a0, a0 + rg.arc.len); ctx.stroke();
+      // marker at arc head
+      blit(Sprites.hot, x + Math.cos(a0 + rg.arc.len) * rr, y + Math.sin(a0 + rg.arc.len) * rr, 8 * p.s, 0.6 + E * 0.4);
+    }
+    // --- listening waveform ring
+    if (amp > 0.001 && S.listen > 0.01) this.drawWave(x, y, R * 2.35, S);
+    // --- core centre
+    const flick = 0.92 + 0.08 * Math.sin(t * 9.3) * Math.sin(t * 5.1);
+    blit(Sprites.hot, x, y, R * 1.05 * flick * (1 + amp * 0.25), 0.75 + E * 0.3);
+    blit(Sprites.hot, x, y, R * 0.5, 1);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  },
+  drawWave(x, y, r, S) {
+    const L = S.listen, bins = Voice.bins, n = bins.length; const t = Camera.t;
+    const sc = Math.min(1.3, Math.max(0.6, BASE * Camera.zoom));
+    // spectrum bars radiating from the ring
+    const NB = 64; ctx.lineCap = 'round'; ctx.lineWidth = 1.6; ctx.strokeStyle = '#8fe6ff';
+    for (let i = 0; i < NB; i++) {
+      const a = i / NB * TAU - Math.PI / 2; const mirror = i < NB / 2 ? i : NB - i; const b = bins[(mirror * n / (NB / 2)) | 0] || 0;
+      const len = (3 + b * 46 * L) * sc; const r0 = r + 6 * sc;
+      ctx.globalAlpha = L * (0.25 + b * 0.75);
+      ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * (r0 + len), y + Math.sin(a) * (r0 + len)); ctx.stroke();
+    }
+    ctx.lineWidth = 1.2; ctx.globalAlpha = 0.85 * L;
+    for (let side = 0; side < 2; side++) {
+      ctx.strokeStyle = side ? 'rgba(94,231,255,.5)' : '#9aeaff';
+      ctx.beginPath();
+      for (let i = 0; i <= 128; i++) {
+        const a = i / 128 * TAU; const b = bins[(i * n / 128 | 0) % n] * (0.7 + 0.3 * Math.sin(a * 6 + t * 4));
+        const rr = r + (side ? -1 : 1) * (b * 30 * L + 2) * sc;
+        i ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+      }
+      ctx.closePath(); ctx.stroke();
+    }
+  },
+};
+
+/* ------------------------------------------------------------------ */
+/*  Orbital rings (3D)                                                 */
+/* ------------------------------------------------------------------ */
+const Orbitals = {
+  rings: [], _p: {},
+  init() {
+    this.rings = [
+      { r: 125, tiltX: 1.25, tiltZ: 0.25, sp: 0.28, rot: 0, gaps: [[0, 1.6], [2.1, 3.9], [4.4, 6.0]], w: 1, al: 0.55, scan: { sp: 1.1, len: 0.6 }, markers: [0.4, 2.6, 4.8], sats: 3 },
+      { r: 160, tiltX: 0.55, tiltZ: -0.9, sp: -0.17, rot: 0, gaps: [[0.2, 2.9], [3.3, 6.1]], w: 0.8, al: 0.42, scan: { sp: -0.7, len: 0.35 }, markers: [1.2, 4.3], sats: 2 },
+      { r: 205, tiltX: 1.45, tiltZ: 1.1, sp: 0.11, rot: 0, gaps: [[0, 5.4]], w: 1.2, al: 0.32, scan: { sp: 0.45, len: 1.2 }, markers: [0.0, 3.14], sats: 4 },
+      { r: 270, tiltX: 0.35, tiltZ: 0.55, sp: -0.07, rot: 0, gaps: [[0.3, 1.7], [2.3, 3.6], [4.1, 5.9]], w: 0.7, al: 0.26, scan: { sp: -0.3, len: 0.9 }, markers: [2.0, 5.0], sats: 2 },
+    ];
+    for (const r of this.rings) r.satA = Array.from({ length: r.sats }, () => rand(TAU));
+  },
+  pt(r, a, out) {
+    const x = r.r * Math.cos(a), y = 0, z = r.r * Math.sin(a);
+    const cx = Math.cos(r.tiltX), sx = Math.sin(r.tiltX), cz = Math.cos(r.tiltZ), sz = Math.sin(r.tiltZ);
+    const y1 = y * cx - z * sx, z1 = y * sx + z * cx;
+    const x2 = x * cz - y1 * sz, y2 = x * sz + y1 * cz;
+    return Camera.project(x2, y2, z1, out);
+  },
+  update(dt, S) { for (const r of this.rings) { r.rot += r.sp * dt * (0.7 + S.energy * 1.5); for (let i = 0; i < r.sats; i++) r.satA[i] += dt * (0.5 + i * 0.2) * (0.8 + S.energy); } },
+  draw(S) {
+    const p = this._p; const N = Quality.p.ring; const F = 1 - Camera.focus * 0.75;
+    ctx.lineCap = 'round';
+    for (const r of this.rings) {
+      const chunk = 8;
+      for (const g of r.gaps) {
+        const span = g[1] - g[0]; const segs = Math.max(4, Math.round(N * span / TAU));
+        for (let c = 0; c < segs; c += chunk) {
+          ctx.beginPath(); let al = 0, cnt = 0;
+          for (let i = c; i <= Math.min(segs, c + chunk); i++) { const a = r.rot + g[0] + span * i / segs; this.pt(r, a, p); al += p.a; cnt++; i === c ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); }
+          ctx.globalAlpha = r.al * (al / cnt) * F * (0.75 + S.energy * 0.5); ctx.strokeStyle = '#4da3ff'; ctx.lineWidth = r.w; ctx.stroke();
+        }
+      }
+      // scanning arc
+      const a0 = Camera.t * r.scan.sp * 1.8; const segs = 14; ctx.beginPath();
+      for (let i = 0; i <= segs; i++) { this.pt(r, a0 + r.scan.len * i / segs, p); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
+      ctx.globalAlpha = (0.5 + S.energy * 0.5) * F; ctx.strokeStyle = '#b5efff'; ctx.lineWidth = r.w + 1.2; ctx.stroke();
+      this.pt(r, a0 + r.scan.len, p); blit(Sprites.hot, p.x, p.y, 9 * p.s, 0.8 * F * p.a);
+      // markers
+      for (const m of r.markers) { this.pt(r, r.rot + m, p); ctx.globalAlpha = r.al * 1.4 * F * p.a; ctx.fillStyle = '#9fdcff'; ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }
+      // satellites
+      for (let i = 0; i < r.sats; i++) { this.pt(r, r.satA[i], p); blit(Sprites.dot, p.x, p.y, (3 + i) * p.s, 0.8 * F * p.a); }
+    }
+    ctx.globalAlpha = 1;
+  },
+};
+
+/* ------------------------------------------------------------------ */
+/*  Audio (procedural, optional, muted by default)                     */
+/* ------------------------------------------------------------------ */
+const Audio = {
+  ctx: null, enabled: false, master: null,
+  ensure() { if (this.ctx) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = 0.16; this.master.connect(this.ctx.destination); },
+  toggle() { this.enabled = !this.enabled; if (this.enabled) { this.ensure(); if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); this.tone(520, 0.12, 'sine', 0.5, 880); } document.getElementById('btn-sound').classList.toggle('on', this.enabled); document.getElementById('snd-wave').style.display = this.enabled ? '' : 'none'; document.getElementById('snd-off').style.display = this.enabled ? 'none' : ''; return this.enabled; },
+  tone(freq, dur, type = 'sine', vol = 0.4, glide, delay = 0) {
+    if (!this.enabled || !this.ctx) return; const c = this.ctx, t0 = c.currentTime + delay;
+    const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+    o.type = type; o.frequency.setValueAtTime(freq, t0); if (glide) o.frequency.exponentialRampToValueAtTime(glide, t0 + dur);
+    f.type = 'lowpass'; f.frequency.value = 2400; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(f); f.connect(g); g.connect(this.master); o.start(t0); o.stop(t0 + dur + 0.05);
+  },
+  activate() { this.tone(220, 0.6, 'sine', 0.35, 660); this.tone(440, 0.4, 'triangle', 0.12, 880, 0.1); },
+  scan() { this.tone(1200, 0.08, 'sine', 0.12, 900); },
+  pulse() { this.tone(760, 0.05, 'square', 0.05); },
+  locate() { this.tone(880, 0.25, 'sine', 0.3, 1320); this.tone(1320, 0.5, 'sine', 0.2, 1320, 0.12); },
+  complete() { this.tone(660, 0.3, 'sine', 0.25); this.tone(990, 0.45, 'sine', 0.2, 990, 0.15); },
+  listen() { this.tone(600, 0.15, 'sine', 0.2, 900); },
+};
+
+/* ------------------------------------------------------------------ */
+/*  Voice (Web Speech API w/ simulated fallback)                       */
+/* ------------------------------------------------------------------ */
+const Voice = {
+  bins: new Float32Array(32), env: 0, target: 0, active: false, rec: null, simT: 0, live: false,
+  start() {
+    this.active = true; this.live = false;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR && !Quality.touch) {
+      try {
+        const r = new SR(); r.lang = 'en-US'; r.interimResults = true; r.continuous = false;
+        r.onresult = (ev) => { let s = ''; for (const res of ev.results) s += res[0].transcript; const el = document.getElementById('cmd-input'); el.value = s; if (ev.results[ev.results.length - 1].isFinal) { this.stop(); Commands.submit(s); } };
+        r.onerror = () => { this.live = false; }; // fall back to simulation silently
+        r.onend = () => { if (this.active && !this.live) return; if (this.active) this.stop(true); };
+        r.onstart = () => { this.live = true; };
+        r.start(); this.rec = r;
+      } catch (e) { this.rec = null; }
+    }
+    if (!this.rec && !this.simTimer) { this.simTimer = setTimeout(() => { this.simTimer = null; if (this.active && !this.live) { this.stop(true); StateManager.set('IDLE'); } }, 5500); }
+    document.getElementById('btn-mic').classList.add('on');
+  },
+  stop(silent) {
+    this.active = false; document.getElementById('btn-mic').classList.remove('on');
+    if (this.rec) { try { this.rec.onend = null; this.rec.stop(); } catch (e) {} this.rec = null; }
+    if (this.simTimer) { clearTimeout(this.simTimer); this.simTimer = null; }
+    if (!silent && StateManager.state === 'LISTENING') StateManager.set('IDLE');
+  },
+  update(dt) {
+    // simulated speech envelope: bursts of syllables
+    this.simT += dt;
+    const on = this.active;
+    const syll = Math.max(0, Math.sin(this.simT * 7.3) * 0.6 + Math.sin(this.simT * 2.1) * 0.4 + noise1(this.simT * 3) * 0.5);
+    this.target = on ? 0.16 + 0.84 * clamp(syll, 0, 1) * (0.55 + 0.45 * Math.abs(Math.sin(this.simT * 0.9))) : 0;
+    this.env = damp(this.env, this.target, on ? (this.target > this.env ? 16 : 7) : 5, dt);
+    for (let i = 0; i < this.bins.length; i++) {
+      const f = i / this.bins.length; const v = this.env * (1 - f * 0.6) * (0.45 + 0.55 * Math.abs(noise1(this.simT * 9 + i * 1.3)));
+      this.bins[i] = damp(this.bins[i], v, 18, dt);
+    }
+  },
+};
+
+/* ------------------------------------------------------------------ */
+/*  State machine                                                      */
+/* ------------------------------------------------------------------ */
+const STATES = {
+  IDLE:       { activity: 0.12, energy: 0.0, coreScale: 0.0, listen: 0, speed: 0, label: 'SYSTEM ONLINE', sub: 'AWAITING INPUT', proc: 'IDLE', load: 4 },
+  LISTENING:  { activity: 0.22, energy: 0.25, coreScale: 0.04, listen: 1, speed: 0, label: 'LISTENING', sub: 'AUDIO INPUT ACTIVE', proc: 'LISTENING', load: 18 },
+  ACTIVATING: { activity: 0.55, energy: 0.9, coreScale: 0.12, listen: 0, speed: 0.4, label: 'CORE ACTIVATION', sub: 'ENERGY EXPANDING', proc: 'ACTIVATING', load: 46 },
+  THINKING:   { activity: 0.85, energy: 0.7, coreScale: 0.06, listen: 0, speed: 0.6, label: 'PROCESSING', sub: 'NEURAL PATHWAYS ACTIVE', proc: 'THINKING', load: 72 },
+  SEARCHING:  { activity: 1.0, energy: 0.75, coreScale: 0.02, listen: 0, speed: 1.2, label: 'SEARCHING', sub: 'TRAVERSING KNOWLEDGE GRAPH', proc: 'SEARCHING', load: 88 },
+  ANALYZING:  { activity: 0.9, energy: 0.55, coreScale: 0.0, listen: 0, speed: 0.8, label: 'ANALYZING', sub: 'REGION ISOLATED', proc: 'ANALYZING', load: 94 },
+  RESPONDING: { activity: 0.45, energy: 0.5, coreScale: 0.03, listen: 0, speed: 0.2, label: 'ANALYSIS COMPLETE', sub: 'RESPONSE READY', proc: 'RESPONDING', load: 38 },
+  FOCUS:      { activity: 0.5, energy: 0.35, coreScale: 0.0, listen: 0, speed: 0.3, label: 'NODE FOCUS', sub: 'MANUAL INSPECTION', proc: 'INSPECTING', load: 30 },
+};
+
+const StateManager = {
+  state: 'IDLE', prev: 'IDLE', since: 0, seq: null, seqTimer: null, listeners: [],
+  // live (smoothed) parameters consumed by renderers
+  S: { activity: 0.12, energy: 0, coreScale: 0, listen: 0, speedBoost: 0, listenAmp: 0, flowBoost: 1, localEdges: null },
+  set(state, opts = {}) {
+    if (!STATES[state]) return;
+    if (!opts.fromSeq) this.cancelSequence();
+    if (this.state === state && !opts.force) return;
+    this.prev = this.state; this.state = state; this.since = 0;
+    this.onEnter(state, this.prev, opts);
+    HUD.onState(state);
+    this.listeners.forEach(fn => fn(state, this.prev));
+  },
+  onEnter(s, prev, opts) {
+    const S = this.S;
+    switch (s) {
+      case 'IDLE': Camera.release(); Search.clear(); S.localEdges = null; S.flowBoost = 1; if (Voice.active) Voice.stop(true); break;
+      case 'LISTENING': Camera.release(); Search.clear(); Voice.start(); Audio.listen(); break;
+      case 'ACTIVATING': Camera.release(); Search.clear(); Particles.burstFromCore(Quality.p.burst, 1); Camera.shake = 0.6; Audio.activate(); Particles.wave({ x: 0, y: 0, z: 0 }, 520, 1.6, { tilt: 1.25, bright: 0.5 }); Particles.wave({ x: 0, y: 0, z: 0 }, 420, 1.3, { tilt: 0.55, bright: 0.35 }); break;
+      case 'THINKING': Search.clear(); S.flowBoost = 1.5; for (let i = 0; i < 16; i++) { const n = Network.nodes[1 + randi(Network.nodes.length - 1)]; n.act = 0.8; } break;
+      case 'SEARCHING': Search.begin(opts.target); break;
+      case 'ANALYZING': Search.analyze(); break;
+      case 'RESPONDING': Search.settle(); Audio.complete(); break;
+      case 'FOCUS': Search.clear(); if (opts.target) Search.focusNode(opts.target); break;
+    }
+  },
+  // cinematic sequences
+  runSequence(steps, onDone) {
+    this.cancelSequence(); this.seq = { steps, i: 0, onDone };
+    const next = () => {
+      const st = this.seq && this.seq.steps[this.seq.i]; if (!st) { const od = this.seq && this.seq.onDone; this.seq = null; if (od) od(); return; }
+      this.set(st[0], { fromSeq: true, force: true, target: st[2] }); this.seq.i++;
+      this.seqTimer = setTimeout(next, st[1] * rand(0.85, 1.2));
+    };
+    next();
+  },
+  cancelSequence() { if (this.seqTimer) { clearTimeout(this.seqTimer); this.seqTimer = null; } this.seq = null; },
+  think(onDone) { this.runSequence([['ACTIVATING', 800], ['THINKING', 1500], ['SEARCHING', 2300], ['ANALYZING', 1700], ['RESPONDING', 2000], ['IDLE', 0]], onDone); },
+  search(onDone) { this.runSequence([['THINKING', 700], ['SEARCHING', 2300], ['ANALYZING', 1600], ['RESPONDING', 1800], ['IDLE', 0]], onDone); },
+  update(dt) {
+    this.since += dt; const T = STATES[this.state], S = this.S;
+    S.activity = damp(S.activity, T.activity, 2.5, dt);
+    S.energy = damp(S.energy, T.energy, 3, dt);
+    S.coreScale = damp(S.coreScale, T.coreScale, 3, dt);
+    S.listen = damp(S.listen, T.listen, 4, dt);
+    S.speedBoost = damp(S.speedBoost, T.speed, 2, dt);
+    S.listenAmp = Voice.env * S.listen;
+    S.flowBoost = damp(S.flowBoost, this.state === 'THINKING' || this.state === 'SEARCHING' ? 1.6 : this.state === 'ANALYZING' ? 1.3 : 1, 2, dt);
+    // listening: auto-timeout for the simulated mode
+    if (this.state === 'LISTENING' && !Voice.active) this.set('IDLE');
+  },
+};
+
+/* ------------------------------------------------------------------ */
+/*  Search controller                                                  */
+/* ------------------------------------------------------------------ */
+const Search = {
+  target: null, path: null, waveT: 0, locked: false, arrived: false, scanT: 0,
+  pickTarget() {
+    const ns = Network.nodes; let best = null;
+    for (let i = 0; i < 40; i++) { const n = ns[1 + randi(ns.length - 1)]; if (n.deg >= 2 && n.dist > 200 && n.dist < 420) { best = n; break; } }
+    return best || ns[1 + randi(ns.length - 1)];
+  },
+  begin(target) {
+    this.clear(); this.target = target || this.pickTarget(); this.path = Network.pathTo(this.target.id) || [];
+    this.target.hiT = 0; this.arrived = false; this.locked = false; this.scanT = 0;
+    // scan waves from core
+    Particles.wave({ x: 0, y: 0, z: 0 }, 600, 1.9, { tilt: 1.25, bright: 0.45 });
+    Particles.wave({ x: 0, y: 0, z: 0 }, 600, 2.2, { tilt: 0.55, bright: 0.3 });
+    Audio.scan();
+    // decoy searches: pulses toward random nodes
+    const decoys = Quality.tier === 'low' ? 3 : 5;
+    for (let i = 0; i < decoys; i++) { const n = Network.nodes[1 + randi(Network.nodes.length - 1)]; const p = Network.pathTo(n.id); if (p) Particles.chain(p, { decoy: true, speed: rand(2.2, 3.4), delay: rand(0, 0.5) }); }
+    // real search chains toward the target – last one triggers lock
+    const self = this;
+    Particles.chain(this.path, { speed: 2.6, delay: 0.35 });
+    Particles.chain(this.path, { speed: 2.2, delay: 0.9, onArrive() { self.arrive(); } });
+    // camera begins to move toward the target region
+    setTimeout(() => { if (self.target && StateManager.state === 'SEARCHING') Camera.focusOn(self.target, 1.9); }, 650);
+    Audio.pulse();
+  },
+  arrive() {
+    if (!this.target) return; this.arrived = true; this.target.act = 1; this.target.hiT = 1;
+    Particles.seekTo(this.target, Quality.tier === 'low' ? 14 : 26);
+    Particles.wave(this.target, 160, 1.1, { tilt: 0.9, bright: 0.6, width: 1.2 });
+    for (const nb of Network.neighbors(this.target.id)) { Network.nodes[nb].act = 0.7; }
+    // local edges become the flow hot-spot
+    const local = new Set(Network.adj[this.target.id]); for (const nb of Network.neighbors(this.target.id)) for (const e of Network.adj[nb]) local.add(e);
+    StateManager.S.localEdges = [...local];
+    Audio.locate();
+  },
+  analyze() {
+    if (!this.target) { this.target = this.pickTarget(); this.path = Network.pathTo(this.target.id) || []; }
+    Camera.focusOn(this.target, 2.4); this.target.hiT = 1;
+    if (!this.arrived) this.arrive();
+    this.locked = true; Particles.ring(this.target, 3.6);
+    HUD.flash('INFORMATION LOCATED', `NODE ${String(this.target.id).padStart(3, '0')} · ${this.target.label} CLUSTER`);
+  },
+  settle() {
+    if (this.target) { Camera.focusOn(this.target, 1.55); this.target.hiT = 0.6; Particles.wave(this.target, 200, 1.4, { tilt: 1.2, bright: 0.4, width: 1 }); }
+    StateManager.S.localEdges = null;
+  },
+  focusNode(n) { this.target = n; n.hiT = 1; n.act = 1; Camera.focusOn(n, 2.0); Particles.ring(n, 4); Particles.seekTo(n, 10); const local = new Set(Network.adj[n.id]); StateManager.S.localEdges = [...local]; Audio.scan(); },
+  update(dt) {
+    if (!this.target) return;
+    const st = StateManager.state;
+    if (st === 'SEARCHING' || st === 'ANALYZING' || st === 'FOCUS') {
+      this.scanT += dt;
+      if (this.scanT > 0.55 && (st === 'ANALYZING' || st === 'FOCUS')) { // repeated local probing
+        this.scanT = 0; const nbs = Network.neighbors(this.target.id);
+        if (nbs.length) { const nb = pick(nbs); const e = Network.edgeMap.get(Network.key(this.target.id, nb)); if (e) { e.act = 1; Particles.spawnFlow(e, { dir: e.a === this.target.id ? 1 : -1, speed: 2.2, bright: true }); Network.nodes[nb].act = 0.9; } }
+        this.target.act = 1; Audio.pulse();
+      }
+      if (st === 'SEARCHING' && Math.random() < dt * 6) { const n = Network.nodes[1 + randi(Network.nodes.length - 1)]; n.act = Math.max(n.act, 0.5); }
+    }
+  },
+  clear() { if (this.target) { this.target.hiT = 0; } this.target = null; this.path = null; this.arrived = false; this.locked = false; Particles.pulses.length = 0; Particles.rings.length = 0; StateManager.S.localEdges = null; },
+};
+
+/* ------------------------------------------------------------------ */
+/*  HUD                                                                */
+/* ------------------------------------------------------------------ */
+const HUD = {
+  els: {}, acc: 0, fps: 60, flashTimer: null,
+  init() { ['hud-state', 'hud-activity', 'hud-activity-bar', 'hud-nodes', 'hud-links', 'hud-fps', 'hud-proc', 'hud-load', 'hud-load-bar', 'status', 'status-main', 'status-sub'].forEach(id => this.els[id] = document.getElementById(id)); this.els.status.classList.add('show'); },
+  onState(s) {
+    const T = STATES[s]; const e = this.els;
+    e['hud-state'].textContent = s; e['hud-proc'].textContent = T.proc;
+    if (this.flashTimer) { clearTimeout(this.flashTimer); this.flashTimer = null; }
+    e['status-main'].textContent = T.label; e['status-sub'].textContent = T.sub;
+  },
+  flash(main, sub) { const e = this.els; e['status-main'].textContent = main; e['status-sub'].textContent = sub || ''; if (this.flashTimer) clearTimeout(this.flashTimer); this.flashTimer = setTimeout(() => { this.flashTimer = null; }, 2500); },
+  update(dt, S) {
+    this.acc += dt; if (this.acc < 0.2) return; this.acc = 0;
+    const e = this.els; const T = STATES[StateManager.state];
+    const actPct = Math.round(clamp(S.activity * 88 + Math.sin(Camera.t * 1.3) * 3, 3, 99));
+    e['hud-activity'].textContent = actPct + '%'; e['hud-activity-bar'].style.width = actPct + '%';
+    const load = Math.round(clamp(T.load + noise1(Camera.t * 0.8) * 4, 1, 99));
+    e['hud-load'].textContent = String(load).padStart(2, '0') + '%'; e['hud-load-bar'].style.width = load + '%';
+    e['hud-nodes'].textContent = String(Network.nodes.length - 1).padStart(3, '0'); e['hud-links'].textContent = String(Network.edges.length).padStart(3, '0');
+    e['hud-fps'].textContent = Math.round(this.fps) + ' FPS · ' + Quality.tier.toUpperCase();
+  },
+};
+
+/* ------------------------------------------------------------------ */
+/*  Commands / backend integration points                              */
+/* ------------------------------------------------------------------ */
+const Commands = {
+  input: null, panel: null, text: null, meta: null, typeTimer: null, hideTimer: null,
+  init() {
+    this.input = document.getElementById('cmd-input'); this.panel = document.getElementById('response'); this.text = document.getElementById('resp-text'); this.meta = document.getElementById('resp-meta');
+    this.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const v = this.input.value.trim(); if (v) { this.submit(v); this.input.value = ''; } } else if (e.key === 'Escape') { this.input.blur(); } e.stopPropagation(); });
+    this.input.addEventListener('focus', () => { if (StateManager.state === 'IDLE') { HUD.flash('INPUT READY', 'AWAITING COMMAND'); } });
+  },
+  submit(cmd) { processCommand(cmd); },
+  showResponse(txt, meta) {
+    clearTimeout(this.typeTimer); clearTimeout(this.hideTimer);
+    this.panel.classList.add('show'); this.panel.classList.remove('done'); this.meta.textContent = meta || 'RESPONSE';
+    this.text.textContent = ''; let i = 0;
+    const step = () => { i += 1 + (Math.random() < 0.3 ? 1 : 0); this.text.textContent = txt.slice(0, i); if (i < txt.length) this.typeTimer = setTimeout(step, 18 + Math.random() * 24); else { this.panel.classList.add('done'); this.hideTimer = setTimeout(() => this.panel.classList.remove('show'), 9000); } };
+    step();
+  },
+  hide() { clearTimeout(this.typeTimer); clearTimeout(this.hideTimer); this.panel.classList.remove('show'); },
+};
+
+/** Backend integration point. Replace the body with a fetch/WebSocket call to
+ *  your JARVIS API. Resolve with { text, meta? }. The UI keeps animating until it resolves. */
+async function sendToJarvis(command) {
+  // --- simulated response (prototype) ---
+  const c = command.toLowerCase();
+  const now = new Date();
+  const table = [
+    [/\b(hi|hello|hey)\b/, 'Good to see you. All systems are online and the neural core is stable.'],
+    [/\btime\b/, `The current time is ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`],
+    [/\bdate\b|\btoday\b/, `Today is ${now.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}.`],
+    [/\bstatus|diagnos|health\b/, 'Diagnostics complete. Core integrity 100%, neural activity nominal, memory link active. No anomalies detected.'],
+    [/\bweather\b/, 'Weather services are not linked in this prototype. Connect a backend tool to enable live data.'],
+    [/\bwho are you|your name\b/, 'I am JARVIS — a neural interface prototype. This visualization is ready to be wired to your backend.'],
+    [/\bsearch|find|look up\b/, `Search complete. I traversed ${Network.edges.length} neural links and isolated the most relevant region of the knowledge graph.`],
+    [/\bthank/, 'Always a pleasure.'],
+  ];
+  const hit = table.find(([re]) => re.test(c));
+  const text = hit ? hit[1] : `Query processed: "${command}". Simulated response — connect sendToJarvis() to your LLM backend for live answers.`;
+  return new Promise(res => setTimeout(() => res({ text, meta: 'SIMULATED · ' + (Math.round(rand(180, 640))) + ' MS' }), 400));
+}
+
+/** Entry point for commands typed, spoken or posted from elsewhere. */
+async function processCommand(command) {
+  Commands.hide();
+  Audio.activate();
+  let response = null, seqDone = false, resolved = false;
+  const finish = () => { if (!seqDone || !resolved) return; Commands.showResponse(response.text, response.meta); };
+  StateManager.runSequence([['ACTIVATING', 700], ['THINKING', 1300], ['SEARCHING', 2300], ['ANALYZING', 1600], ['RESPONDING', 300]], () => { seqDone = true; finish(); if (resolved) StateManager.runSequence([['RESPONDING', 2600], ['IDLE', 0]]); });
+  try { response = await sendToJarvis(command); } catch (err) { response = { text: 'Backend unreachable. ' + (err && err.message || ''), meta: 'ERROR' }; }
+  resolved = true;
+  if (seqDone) { finish(); StateManager.runSequence([['RESPONDING', 2600], ['IDLE', 0]]); }
+  return response;
+}
+
+/** Drive the visualization from your backend (e.g. over WebSocket). */
+function setJarvisState(state, opts) { StateManager.set(String(state).toUpperCase(), opts); }
+
+/* ------------------------------------------------------------------ */
+/*  Input                                                              */
+/* ------------------------------------------------------------------ */
+const Input = {
+  init() {
+    const onMove = (x, y) => { Camera.mouseX = (x / W - 0.5) * 2; Camera.mouseY = (y / H - 0.5) * 2; this.px = x; this.py = y; };
+    window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY), { passive: true });
+    window.addEventListener('touchmove', e => { const t = e.touches[0]; if (t) onMove(t.clientX, t.clientY); }, { passive: true });
+    canvas.addEventListener('click', e => this.click(e.clientX, e.clientY));
+    window.addEventListener('keydown', e => this.key(e));
+    document.getElementById('btn-mic').addEventListener('click', () => { if (StateManager.state === 'LISTENING') StateManager.set('IDLE'); else StateManager.set('LISTENING'); });
+    document.getElementById('btn-sound').addEventListener('click', () => Audio.toggle());
+    document.getElementById('help').addEventListener('click', () => document.getElementById('help').classList.remove('show'));
+  },
+  px: -1, py: -1,
+  click(x, y) {
+    const n = Network.pickAt(x, y, 22);
+    if (n) { StateManager.set('FOCUS', { target: n, force: true }); return; }
+    // click near core = think
+    const c = Camera.project(0, 0, 0, {}); if (Math.hypot(x - c.x, y - c.y) < Core.R * c.s * 1.6) { if (StateManager.state === 'IDLE') StateManager.think(); return; }
+    // empty space: return to core
+    if (StateManager.state !== 'IDLE') StateManager.set('IDLE'); else { Camera.release(); }
+  },
+  key(e) {
+    if (e.target && e.target.tagName === 'INPUT') return;
+    const k = e.key;
+    if (k === ' ') { e.preventDefault(); StateManager.think(); }
+    else if (k === 's' || k === 'S') StateManager.search();
+    else if (k === 't' || k === 'T') StateManager.set('THINKING', { force: true });
+    else if (k === 'l' || k === 'L') StateManager.state === 'LISTENING' ? StateManager.set('IDLE') : StateManager.set('LISTENING');
+    else if (k === 'r' || k === 'R') JARVIS.reset();
+    else if (k === 'Escape') { StateManager.set('IDLE'); Commands.hide(); document.getElementById('help').classList.remove('show'); }
+    else if (k === 'm' || k === 'M') Audio.toggle();
+    else if (k === '?') document.getElementById('help').classList.toggle('show');
+    else if (k === '/') { e.preventDefault(); Commands.input.focus(); }
+  },
+  updateHover() {
+    if (Quality.touch || this.px < 0) return;
+    const n = Network.pickAt(this.px, this.py, 16);
+    if (Network.hovered && Network.hovered !== n && Network.hovered !== Search.target) Network.hovered.hiT = 0;
+    Network.hovered = n; if (n) n.hiT = Math.max(n.hiT || 0, 0.8);
+    canvas.classList.toggle('hover', !!n);
+  },
+};
+
+/* ------------------------------------------------------------------ */
+/*  Main loop                                                          */
+/* ------------------------------------------------------------------ */
+let rafId = 0, last = 0, running = true, fpsAcc = 0, fpsN = 0, lowFrames = 0, destroyed = false;
+function frame(now) {
+  if (destroyed) return;
+  rafId = requestAnimationFrame(frame);
+  if (!running) { last = now; return; }
+  let dt = (now - last) / 1000; last = now; if (dt > 0.05) dt = 0.05; if (dt <= 0) dt = 0.016;
+  // adaptive quality
+  fpsAcc += dt; fpsN++; if (fpsAcc >= 1) { HUD.fps = fpsN / fpsAcc; if (HUD.fps < 38 && Quality.tier !== 'low') { if (++lowFrames >= 3) { Quality.tier = Quality.tier === 'high' ? 'mid' : 'low'; lowFrames = 0; resize(); } } else lowFrames = 0; fpsAcc = 0; fpsN = 0; }
+
+  const S = StateManager.S;
+  StateManager.update(dt); Voice.update(dt); Camera.update(dt);
+  Network.update(dt, S.activity); Particles.update(dt, S); Orbitals.update(dt, S); Search.update(dt); HUD.update(dt, S);
+  Network.projectAll(); Input.updateHover();
+
+  // ---- render
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bgCanvas, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // subtle atmospheric flare that tracks the core + energy
+  const c0 = Camera.project(0, 0, 0, Particles._q);
+  ctx.globalCompositeOperation = 'lighter';
+  blit(Sprites.soft, c0.x, c0.y, Math.max(W, H) * (1.1 + S.energy * 0.3), (0.12 + S.energy * 0.08) * (1 - Camera.focus * 0.4));
+  Particles.drawDust(S);
+  Particles.drawWaves();
+  Network.draw(S.activity, S.energy);
+  Particles.drawFlow(S);
+  Particles.drawPulses();
+  Particles.drawSeek();
+  Particles.drawBurst();
+  Orbitals.draw(S);
+  Particles.drawOrbit(S);
+  Core.draw(S);
+  Particles.drawRings();
+  // hover label
+  if (Network.hovered && Network.hovered !== Search.target) Network.drawLabel(Network.hovered, `NODE ${String(Network.hovered.id).padStart(3, '0')} · ${Network.hovered.label}`, Network.hovered.hi * 0.9);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+}
+
+function init() {
+  resize(); Network.build(); Particles.init(); Core.init(); Orbitals.init(); HUD.init(); Commands.init(); Input.init();
+  HUD.onState('IDLE');
+  window.addEventListener('resize', () => { resize(); });
+  document.addEventListener('visibilitychange', () => { running = !document.hidden; last = performance.now(); });
+  last = performance.now(); rafId = requestAnimationFrame(frame);
+  // boot: power-on sequence
+  setTimeout(() => { document.getElementById('boot').classList.add('gone'); Particles.burstFromCore(24, 0.8); Particles.wave({ x: 0, y: 0, z: 0 }, 520, 1.8, { tilt: 1.25, bright: 0.4 }); }, 500);
+}
+
+const JARVIS = {
+  setState: setJarvisState, processCommand, sendToJarvis,
+  think: () => StateManager.think(), search: () => StateManager.search(),
+  focusNode: (id) => { const n = Network.nodes[id]; if (n && !n.core) StateManager.set('FOCUS', { target: n, force: true }); },
+  reset: () => { StateManager.set('IDLE', { force: true }); Camera.release(); Commands.hide(); Particles.flow.length = 0; Particles.seek.length = 0; Particles.burst.length = 0; Network.build(); Particles.init(); HUD.flash('SYSTEM RESET', 'NEURAL GRAPH REBUILT'); },
+  get state() { return StateManager.state; },
+  on: (fn) => StateManager.listeners.push(fn),
+  destroy: () => { destroyed = true; cancelAnimationFrame(rafId); StateManager.cancelSequence(); Voice.stop(true); if (Audio.ctx) Audio.ctx.close(); },
+  _: { StateManager, Network, Particles, Camera, Search, Quality },
+};
+window.JARVIS = JARVIS;
+init();
+})();
+</script>
+</body>
+</html>
