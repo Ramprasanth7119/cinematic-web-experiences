@@ -32,6 +32,12 @@ npm run build      # static export into ./out
 `next.config.ts` sets `output: "export"`, so the build produces a plain folder of files. Any
 static host will serve it — Vercel, Netlify, GitHub Pages, or `npx serve out`.
 
+`vercel.json` exists for one reason: Vercel's Next.js builder turns every `.html` file in the
+export into an extensionless route, including the experiences copied verbatim out of `public/`.
+That leaves them live at `/experiences/<slug>` but 404 at `/experiences/<slug>.html`, which is
+the real filename every other host serves. The rewrite in there puts the `.html` path back, so
+the single URL in `src/data/experiences.ts` works locally and in production alike.
+
 ## How it is put together
 
 ```
