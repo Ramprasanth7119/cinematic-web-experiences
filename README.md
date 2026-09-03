@@ -11,7 +11,7 @@ live from code: no video, no image assets, no 3D model files.
 | | Experience | What it is | Stack |
 |---|---|---|---|
 | 01 | **Glorious Purpose** | A 260-second interactive short film — a Temporal Loom spins and fails, timelines die, and a World Tree grows out of them | Three.js · GLSL · post-FX |
-| 02 | **Infinity Portfolio** | A portfolio as six original shader gems, with a command line that routes plain English to the right one | Three.js · GLSL |
+| 02 | **Infinity Portfolio** | A portfolio played as an Infinity Gauntlet — six shader gems on an orbit, each flying into a procedural gold gauntlet to reveal a facet; a Ram1 / Ram2 toggle swaps between two people's real résumé data | Three.js · GLSL · PMREM |
 | 03 | **Timeline Tree** | A cosmic tree grown through seven stages from a single seed, scrubbable frame by frame | Three.js · GLSL |
 | 04 | **JARVIS Interface** | An AI console that visualises its own thinking — core, neural web, search-and-zoom, HUD | Canvas 2D · Web Audio |
 
